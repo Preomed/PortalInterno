@@ -9,6 +9,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -420,6 +421,197 @@
         .top5-table th { padding: 2px 6px; font-size: 0.7rem; }
         .top5-table .top5-rank { width: 25px; }
         .top5-table .top5-val { width: 80px; font-size: 0.8rem;}
+
+        /* === MÓDULO CONCILIACIÓN TEF BANCARIO === */
+        .tef-trigger-container {
+            display: flex;
+            align-items: flex-end;
+        }
+        .btn-tef-open {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff;
+            border: none;
+            padding: 14px 22px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 100%;
+            min-height: 54px;
+        }
+        .btn-tef-open:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+            filter: brightness(1.05);
+        }
+        .tef-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .tef-modal-overlay.open { display: flex; }
+        .tef-modal {
+            background: var(--surface);
+            width: 100%;
+            max-width: 1120px;
+            max-height: 92vh;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: fadeIn 0.2s ease-out;
+        }
+        .tef-modal-header {
+            padding: 20px 24px;
+            background: #0f172a;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .tef-modal-header h2 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+        .tef-modal-header p { margin: 4px 0 0; font-size: 0.8rem; color: #94a3b8; }
+        .tef-close-btn {
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .tef-close-btn:hover { background: rgba(255,255,255,0.22); }
+        .tef-modal-body {
+            padding: 20px 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .tef-config-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            margin-bottom: 16px;
+        }
+        .tef-config-box summary {
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #334155;
+            user-select: none;
+        }
+        .tef-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+        .tef-field label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .tef-field input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            font-family: inherit;
+            background: #fff;
+        }
+        .tef-field input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+        }
+        .tef-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin: 18px 0;
+        }
+        .tef-stat {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+        }
+        .tef-stat span { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .tef-stat strong { font-size: 1.25rem; font-weight: 800; color: #0f172a; }
+        .tef-stat.ok strong { color: var(--pagada); }
+        .tef-stat.warn strong { color: var(--vencer); }
+        .tef-stat.err strong { color: var(--vencida); }
+        .tef-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .tef-badge.ok { background: var(--pagada-bg); color: #047857; border: 1px solid #6ee7b7; }
+        .tef-badge.paid { background: var(--activa-bg); color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .tef-badge.miss { background: var(--vencida-bg); color: #b91c1c; border: 1px solid #fca5a5; }
+        .tef-badge.fact { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; margin-left: 4px; }
+        .tef-modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            background: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .btn-tef-sync {
+            background: var(--pagada);
+            color: #fff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-tef-sync:hover:not(:disabled) { background: #059669; }
+        .btn-tef-sync:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-tef-sec {
+            background: #e2e8f0;
+            color: #334155;
+            border: none;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tef-status-msg {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
 </style>
 
 </head>
@@ -458,6 +650,12 @@
                     <option value="10">Noviembre</option>
                     <option value="11">Diciembre</option>
                 </select>
+            </div>
+
+            <div class="tef-trigger-container">
+                <button type="button" class="btn-tef-open" onclick="openTefModal()">
+                    💳 Conciliar Nómina TEF (Excel)
+                </button>
             </div>
         </div>
 
@@ -645,6 +843,95 @@
                     </thead>
                     <tbody id="list-resumen"></tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL CONCILIACIÓN NÓMINA TEF -> GOOGLE SHEETS -->
+    <div id="tefModal" class="tef-modal-overlay" onclick="if(event.target === this) closeTefModal()">
+        <div class="tef-modal">
+            <div class="tef-modal-header">
+                <div>
+                    <h2>💳 Conciliación de Nómina TEF Bancaria → Google Sheets</h2>
+                    <p>Procesamiento 100% local en navegador · Marca "OK" en Columna K y Fecha de Pago en Columna L</p>
+                </div>
+                <button type="button" class="tef-close-btn" onclick="closeTefModal()" title="Cerrar">✕</button>
+            </div>
+
+            <div class="tef-modal-body">
+                <details class="tef-config-box" id="tefConfigDetails">
+                    <summary>⚙️ Configuración de Conexión Google Apps Script (se guarda solo en tu navegador)</summary>
+                    <div class="tef-grid-2">
+                        <div class="tef-field">
+                            <label for="tefScriptUrl">URL Web App de Google Apps Script</label>
+                            <input type="url" id="tefScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveTefConfig()">
+                        </div>
+                        <div class="tef-field">
+                            <label for="tefApiToken">Token Secreto de Autorización</label>
+                            <input type="password" id="tefApiToken" placeholder="Pega el token generado en Apps Script" onchange="saveTefConfig()">
+                        </div>
+                    </div>
+                </details>
+
+                <div class="tef-grid-2">
+                    <div class="tef-field">
+                        <label for="tefFileInput">1. Archivo Excel Nómina TEF (Office Banking)</label>
+                        <input type="file" id="tefFileInput" accept=".xlsx,.xls" onchange="handleTefFileUpload(event)">
+                    </div>
+                    <div class="tef-field">
+                        <label for="tefFechaPago">2. Fecha Efectiva de Pago (Columna L)</label>
+                        <input type="date" id="tefFechaPago">
+                    </div>
+                </div>
+
+                <div id="tefPreviewSection" style="display:none;">
+                    <div class="tef-summary-grid">
+                        <div class="tef-stat">
+                            <span>Transferencias en Excel</span>
+                            <strong id="tefStatTotal">0</strong>
+                        </div>
+                        <div class="tef-stat ok">
+                            <span>Listas para Marcar OK</span>
+                            <strong id="tefStatMatched">0</strong>
+                        </div>
+                        <div class="tef-stat warn">
+                            <span>Ya Pagadas (Omitidas)</span>
+                            <strong id="tefStatAlreadyPaid">0</strong>
+                        </div>
+                        <div class="tef-stat err">
+                            <span>Sin Coincidencia / Revisar</span>
+                            <strong id="tefStatUnmatched">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 360px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:36px;"><input type="checkbox" id="tefSelectAll" checked onchange="toggleAllTefRows(this.checked)"></th>
+                                    <th>Estado Cruce</th>
+                                    <th>Folio</th>
+                                    <th>Proveedor / Beneficiario TEF</th>
+                                    <th>RUT Proveedor</th>
+                                    <th>Monto TEF</th>
+                                    <th>Estado Actual Sheet</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tefPreviewBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tef-modal-footer">
+                <div class="tef-status-msg" id="tefStatusMsg">Carga un archivo TEF (.xlsx) para iniciar la conciliación.</div>
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="btn-tef-sec" onclick="closeTefModal()">Cancelar</button>
+                    <button type="button" class="btn-tef-sync" id="btnTefSync" disabled onclick="syncTefToGoogleSheets()">
+                        ✅ Confirmar y Sincronizar con Google Sheets
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -1325,6 +1612,385 @@
                 filterAccordion(tbody.id, 'searchInput');
             }
         }
+
+        // =========================================================================
+        // MÓDULO DE CONCILIACIÓN TEF BANCARIA (LOCAL + SYNC GOOGLE APPS SCRIPT)
+        // =========================================================================
+        let tefParsedMatches = [];
+
+        function openTefModal() {
+            const modal = document.getElementById('tefModal');
+            modal.classList.add('open');
+
+            // Fecha de pago por defecto = hoy (YYYY-MM-DD para input type="date")
+            const fechaInput = document.getElementById('tefFechaPago');
+            if (!fechaInput.value) {
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                fechaInput.value = `${yyyy}-${mm}-${dd}`;
+            }
+
+            // Cargar configuración guardada localmente en el navegador
+            const savedUrl = localStorage.getItem('preomed_tef_script_url') || '';
+            const savedToken = localStorage.getItem('preomed_tef_api_token') || '';
+            document.getElementById('tefScriptUrl').value = savedUrl;
+            document.getElementById('tefApiToken').value = savedToken;
+
+            if (!savedUrl || !savedToken) {
+                document.getElementById('tefConfigDetails').open = true;
+            }
+        }
+
+        function closeTefModal() {
+            document.getElementById('tefModal').classList.remove('open');
+        }
+
+        function saveTefConfig() {
+            localStorage.setItem('preomed_tef_script_url', document.getElementById('tefScriptUrl').value.trim());
+            localStorage.setItem('preomed_tef_api_token', document.getElementById('tefApiToken').value.trim());
+        }
+
+        function normFolioTef(val) {
+            let s = String(val || '').trim();
+            if (s.endsWith('.0')) s = s.slice(0, -2);
+            return s.replace(/^0+/, '') || s;
+        }
+
+        function normRutTef(val) {
+            return String(val || '').toUpperCase().replace(/[^0-9K]/g, '');
+        }
+
+        function formatRutDisplay(raw) {
+            const clean = normRutTef(raw);
+            if (clean.length < 2) return raw || '-';
+            return `${clean.slice(0, -1)}-${clean.slice(-1)}`;
+        }
+
+        function extractFolioFromGlosa(glosaP, glosaB) {
+            const textP = String(glosaP || '');
+            // Ej: "Factura de Venta 11670 PREOMED SALUD SPA" o "Factura Exenta 1686 PREOMED SALUD SPA"
+            const mP = textP.match(/(?:Factura(?:\s+de\s+Venta|\s+Exenta)?|Boleta|Documento|N[°º]?)\s+(\d+)/i);
+            if (mP) return normFolioTef(mP[1]);
+
+            const textB = String(glosaB || '').trim();
+            // Ej: "11670 Factura de Ven"
+            const mB = textB.match(/^(\d+)\b/);
+            if (mB) return normFolioTef(mB[1]);
+
+            const anyNum = textP.match(/\b(\d{2,10})\b/);
+            return anyNum ? normFolioTef(anyNum[1]) : '';
+        }
+
+        function extractRealSupplierRut(glosaOrig, rutBenef) {
+            const cleanBenef = normRutTef(rutBenef);
+            const mOrig = String(glosaOrig || '').match(/pago:\s*([0-9kK.-]+)/i);
+            const cleanOrig = mOrig ? normRutTef(mOrig[1]) : '';
+            const rutReal = cleanOrig || cleanBenef;
+            const esFactoring = Boolean(cleanOrig && cleanBenef && cleanOrig !== cleanBenef);
+            return { rutReal, cleanBenef, esFactoring };
+        }
+
+        function buildSheetIndexForTef() {
+            let rows = globalRows || [];
+            let headerIdx = -1;
+            for (let i = 0; i < rows.length; i++) {
+                let rowText = rows[i].join('').toUpperCase();
+                if (rowText.includes('ESTADO') && (rowText.includes('MONTO') || rowText.includes('VALOR'))) {
+                    headerIdx = i;
+                    break;
+                }
+            }
+            if (headerIdx === -1) return [];
+
+            const headers = rows[headerIdx].map(h => String(h || '').trim().toUpperCase());
+            const idxEstado = headers.indexOf('ESTADO');
+            const idxFolio  = headers.indexOf('FOLIO');
+            const idxMonto  = headers.indexOf('MONTO') !== -1 ? headers.indexOf('MONTO') : headers.indexOf('VALOR');
+            const idxProv   = headers.findIndex(h => ['RAZON SOCIAL', 'RAZÓN SOCIAL', 'PROVEEDOR', 'PROVEEDORES', 'NOMBRE'].includes(h));
+            const idxRut    = headers.findIndex(h => ['RUT', 'RUT PROVEEDOR', 'RUT EMISOR'].includes(h));
+
+            const docs = [];
+            for (let i = headerIdx + 1; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row || !row.join('').trim()) continue;
+                const estado = String(row[idxEstado] || '').trim().toUpperCase();
+                const folio = normFolioTef(row[idxFolio]);
+                let rawMonto = row[idxMonto] || '0';
+                let montoStr = String(rawMonto).replace(/\./g, '').replace(/,/g, '.').replace(/[^0-9.-]+/g, "");
+                let monto = Math.round(parseFloat(montoStr) || 0);
+                if (!folio || monto === 0) continue;
+
+                docs.push({
+                    folio,
+                    monto,
+                    estado,
+                    proveedor: idxProv !== -1 ? String(row[idxProv] || '').trim() : '',
+                    rut: idxRut !== -1 ? normRutTef(row[idxRut]) : '',
+                    matchedInPreview: false
+                });
+            }
+            return docs;
+        }
+
+        function handleTefFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById('tefStatusMsg');
+            statusEl.innerText = '⏳ Leyendo archivo Excel localmente...';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const ws = workbook.Sheets[firstSheetName];
+                    const jsonRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+                    if (!jsonRows.length) {
+                        statusEl.innerText = '❌ El archivo Excel no contiene registros.';
+                        return;
+                    }
+
+                    // Validar encabezados esperados del formato Office Banking
+                    const firstKeys = Object.keys(jsonRows[0]);
+                    if (!firstKeys.includes('Monto transferencia') || !firstKeys.includes('RUT beneficiario')) {
+                        statusEl.innerText = '❌ Encabezados no reconocidos. Sube el archivo "Exportar TEF" de Office Banking.';
+                        return;
+                    }
+
+                    const sheetDocs = buildSheetIndexForTef();
+                    const TOLERANCIA = 100; // $100 según Manual Operativo
+
+                    tefParsedMatches = [];
+                    let countMatched = 0, countPaid = 0, countMiss = 0;
+
+                    jsonRows.forEach((row, idx) => {
+                        const monto = Math.round(Number(row['Monto transferencia']) || 0);
+                        if (monto <= 0) return;
+
+                        const nombreBenef = String(row['Nombre beneficiario'] || '').trim();
+                        const glosaP = row['Glosa personalizada transferencia'];
+                        const glosaO = row['Glosa cartola originador'];
+                        const glosaB = row['Glosa cartola beneficiario'];
+
+                        const folio = extractFolioFromGlosa(glosaP, glosaB);
+                        const { rutReal, cleanBenef, esFactoring } = extractRealSupplierRut(glosaO, row['RUT beneficiario']);
+
+                        // Buscar primero entre pendientes (VENCIDA / POR VENCER / POR PAGAR)
+                        let matchPending = sheetDocs.find(d =>
+                            !d.matchedInPreview &&
+                            d.estado !== 'PAGADO' &&
+                            d.folio === folio &&
+                            Math.abs(d.monto - monto) <= TOLERANCIA &&
+                            (d.rut === '' || d.rut === rutReal || d.rut === cleanBenef)
+                        );
+                        if (!matchPending) {
+                            matchPending = sheetDocs.find(d =>
+                                !d.matchedInPreview &&
+                                d.estado !== 'PAGADO' &&
+                                d.folio === folio &&
+                                Math.abs(d.monto - monto) <= TOLERANCIA
+                            );
+                        }
+
+                        let status = 'MISS';
+                        let sheetEstado = 'No encontrada';
+                        let sheetProv = '';
+
+                        if (matchPending) {
+                            matchPending.matchedInPreview = true;
+                            status = 'MATCH';
+                            sheetEstado = matchPending.estado;
+                            sheetProv = matchPending.proveedor;
+                            countMatched++;
+                        } else {
+                            // Verificar si ya está pagada en el Sheet
+                            const alreadyPaid = sheetDocs.find(d =>
+                                d.estado === 'PAGADO' &&
+                                d.folio === folio &&
+                                Math.abs(d.monto - monto) <= TOLERANCIA
+                            );
+                            if (alreadyPaid) {
+                                status = 'PAID';
+                                sheetEstado = 'PAGADO';
+                                sheetProv = alreadyPaid.proveedor;
+                                countPaid++;
+                            } else {
+                                countMiss++;
+                            }
+                        }
+
+                        tefParsedMatches.push({
+                            id: idx,
+                            selected: status === 'MATCH',
+                            status,
+                            folio,
+                            monto,
+                            rutProveedor: rutReal,
+                            rutBeneficiario: cleanBenef,
+                            nombreBeneficiario: nombreBenef,
+                            proveedorSheet: sheetProv,
+                            sheetEstado,
+                            esFactoring
+                        });
+                    });
+
+                    renderTefPreview(countMatched, countPaid, countMiss);
+                } catch (err) {
+                    console.error(err);
+                    statusEl.innerText = '❌ Error al leer el archivo Excel: ' + err.message;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderTefPreview(countMatched, countPaid, countMiss) {
+            document.getElementById('tefPreviewSection').style.display = 'block';
+            document.getElementById('tefStatTotal').innerText = tefParsedMatches.length;
+            document.getElementById('tefStatMatched').innerText = countMatched;
+            document.getElementById('tefStatAlreadyPaid').innerText = countPaid;
+            document.getElementById('tefStatUnmatched').innerText = countMiss;
+
+            // Ordenar: primero MATCH, luego MISS, luego PAID
+            const order = { 'MATCH': 0, 'MISS': 1, 'PAID': 2 };
+            const sorted = [...tefParsedMatches].sort((a, b) => order[a.status] - order[b.status]);
+
+            const tbody = document.getElementById('tefPreviewBody');
+            tbody.innerHTML = sorted.map(item => {
+                let badge = '';
+                let checkboxHtml = '';
+                if (item.status === 'MATCH') {
+                    badge = '<span class="tef-badge ok">✅ Listo (K=OK)</span>';
+                    checkboxHtml = `<input type="checkbox" class="tef-row-chk" data-id="${item.id}" ${item.selected ? 'checked' : ''} onchange="toggleTefRow(${item.id}, this.checked)">`;
+                } else if (item.status === 'PAID') {
+                    badge = '<span class="tef-badge paid">ℹ️ Ya Pagada</span>';
+                    checkboxHtml = '<input type="checkbox" disabled>';
+                } else {
+                    badge = '<span class="tef-badge miss">⚠️ Revisar</span>';
+                    checkboxHtml = '<input type="checkbox" disabled>';
+                }
+
+                const factBadge = item.esFactoring ? '<span class="tef-badge fact" title="Pago cedido a Factoring; RUT real tomado de Glosa originador">Factoring</span>' : '';
+                const provDisplay = item.proveedorSheet || item.nombreBeneficiario;
+
+                return `<tr>
+                    <td>${checkboxHtml}</td>
+                    <td>${badge}</td>
+                    <td><b>${item.folio || '-'}</b></td>
+                    <td title="${item.nombreBeneficiario}">${provDisplay}${factBadge}</td>
+                    <td>${formatRutDisplay(item.rutProveedor)}</td>
+                    <td><b>${formatCurrency(item.monto)}</b></td>
+                    <td>${item.sheetEstado}</td>
+                </tr>`;
+            }).join('');
+
+            updateTefSyncButtonState();
+        }
+
+        function toggleTefRow(id, checked) {
+            const item = tefParsedMatches.find(x => x.id === id);
+            if (item) item.selected = checked;
+            updateTefSyncButtonState();
+        }
+
+        function toggleAllTefRows(checked) {
+            tefParsedMatches.forEach(item => {
+                if (item.status === 'MATCH') item.selected = checked;
+            });
+            document.querySelectorAll('.tef-row-chk').forEach(chk => chk.checked = checked);
+            updateTefSyncButtonState();
+        }
+
+        function updateTefSyncButtonState() {
+            const selected = tefParsedMatches.filter(x => x.status === 'MATCH' && x.selected);
+            const totalMonto = selected.reduce((acc, x) => acc + x.monto, 0);
+            const btn = document.getElementById('btnTefSync');
+            btn.disabled = selected.length === 0;
+            btn.innerText = selected.length > 0
+                ? `✅ Marcar ${selected.length} Factura(s) como Pagadas (${formatCurrency(totalMonto)})`
+                : '✅ Confirmar y Sincronizar con Google Sheets';
+
+            document.getElementById('tefStatusMsg').innerText = selected.length > 0
+                ? `Se actualizarán ${selected.length} facturas pendientes en Google Sheets.`
+                : 'No hay facturas seleccionadas para actualizar.';
+        }
+
+        async function syncTefToGoogleSheets() {
+            const url = document.getElementById('tefScriptUrl').value.trim();
+            const token = document.getElementById('tefApiToken').value.trim();
+            const fechaIso = document.getElementById('tefFechaPago').value; // YYYY-MM-DD
+
+            if (!url || !token) {
+                document.getElementById('tefConfigDetails').open = true;
+                alert('Configura primero la URL del Web App de Google Apps Script y el Token Secreto.');
+                return;
+            }
+            if (!fechaIso) {
+                alert('Indica la Fecha Efectiva de Pago.');
+                return;
+            }
+
+            // Formatear fecha a DD-MM-YYYY (estándar Chile)
+            const [yyyy, mm, dd] = fechaIso.split('-');
+            const fechaPagoCL = `${dd}-${mm}-${yyyy}`;
+
+            const pagosEnviar = tefParsedMatches
+                .filter(x => x.status === 'MATCH' && x.selected)
+                .map(x => ({
+                    folio: x.folio,
+                    monto: x.monto,
+                    rutProveedor: x.rutProveedor,
+                    rutBeneficiario: x.rutBeneficiario,
+                    nombreBeneficiario: x.nombreBeneficiario,
+                    esFactoring: x.esFactoring
+                }));
+
+            if (!confirm(`¿Confirmas marcar ${pagosEnviar.length} factura(s) como PAGADAS (Columna K = "OK") con fecha ${fechaPagoCL} en Google Sheets?`)) {
+                return;
+            }
+
+            const btn = document.getElementById('btnTefSync');
+            const statusEl = document.getElementById('tefStatusMsg');
+            btn.disabled = true;
+            btn.innerText = '⏳ Sincronizando con Google Sheets...';
+            statusEl.innerText = '⏳ Enviando registros al Google Sheet...';
+
+            try {
+                // text/plain evita preflight CORS en Google Apps Script Web Apps
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        token,
+                        fechaPago: fechaPagoCL,
+                        usuario: window.currentUserEmail || 'Portal Proveedores',
+                        pagos: pagosEnviar
+                    })
+                });
+
+                const result = await resp.json();
+                if (!result.ok) {
+                    throw new Error(result.error || 'Error desconocido en Apps Script');
+                }
+
+                statusEl.innerText = `✅ Sincronización exitosa: ${result.actualizadosCount} factura(s) marcadas como PAGADAS (omitidas: ${result.omitidosCount}). Recargando dashboard...`;
+                alert(`✅ Proceso completado:\n• Facturas actualizadas en Google Sheets: ${result.actualizadosCount}\n• Omitidas: ${result.omitidosCount}\n• Fecha registrada (Col. L): ${fechaPagoCL}\n\nNota: El CSV publicado de Google Sheets puede tardar 1 a 3 minutos en reflejar el cambio en el dashboard.`);
+
+                // Recargar datos del CSV (agregando cache-buster)
+                loadData(CSV_URL + '&t=' + Date.now());
+                closeTefModal();
+            } catch (err) {
+                console.error(err);
+                statusEl.innerText = '❌ Error al sincronizar: ' + err.message;
+                alert('❌ Error al sincronizar con Google Sheets: ' + err.message);
+                updateTefSyncButtonState();
+            }
+        }
+
     </script>
 
     <script type="module">
@@ -1345,6 +2011,7 @@
 
         onAuthStateChanged(auth, (user) => {
             if (user) {
+                window.currentUserEmail = user.email || "Usuario Portal";
                 document.body.style.display = "block";
             } else {
                 window.location.replace("../index.html");
