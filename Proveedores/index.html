@@ -1632,9 +1632,12 @@
                 fechaInput.value = `${yyyy}-${mm}-${dd}`;
             }
 
-            // Cargar configuración guardada localmente en el navegador
-            const savedUrl = localStorage.getItem('preomed_tef_script_url') || '';
-            const savedToken = localStorage.getItem('preomed_tef_api_token') || '';
+            // Configuración integrada por defecto (sobrescribible desde el panel si rota el token)
+            const DEFAULT_TEF_URL = 'https://script.google.com/macros/s/AKfycbxNBcOyB5L2kCpeF86dhMN4G2g87So1pgiT5i9X_PVL0Dti8A2XtHUYkf-8Cp-h-LzPVw/exec';
+            const DEFAULT_TEF_TOKEN = '866ae4d2f3a2417fbf2c4600';
+
+            const savedUrl = localStorage.getItem('preomed_tef_script_url') || DEFAULT_TEF_URL;
+            const savedToken = localStorage.getItem('preomed_tef_api_token') || DEFAULT_TEF_TOKEN;
             document.getElementById('tefScriptUrl').value = savedUrl;
             document.getElementById('tefApiToken').value = savedToken;
 
