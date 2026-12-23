@@ -449,6 +449,44 @@
             box-shadow: var(--shadow-lg);
             filter: brightness(1.05);
         }
+        .btn-imp-open {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            color: #ffffff;
+            border: none;
+            padding: 14px 22px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 100%;
+            min-height: 54px;
+        }
+        .btn-imp-open:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+            filter: brightness(1.05);
+        }
+        .imp-whitelist-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            font-size: 0.84rem;
+            color: #0369a1;
+            font-weight: 600;
+        }
+
         .tef-modal-overlay {
             display: none;
             position: fixed;
@@ -655,6 +693,12 @@
             <div class="tef-trigger-container">
                 <button type="button" class="btn-tef-open" onclick="openTefModal()">
                     💳 Conciliar Nómina TEF (Excel)
+                </button>
+            </div>
+
+            <div class="tef-trigger-container">
+                <button type="button" class="btn-imp-open" onclick="openImportModal()">
+                    📥 Importar Facturas Nuevas
                 </button>
             </div>
         </div>
@@ -935,6 +979,92 @@
             </div>
         </div>
     </div>
+
+    <!-- MODAL IMPORTAR FACTURAS NUEVAS -> GOOGLE SHEETS -->
+    <div id="importModal" class="tef-modal-overlay" onclick="if(event.target === this) closeImportModal()">
+        <div class="tef-modal">
+            <div class="tef-modal-header" style="background: #064e3b;">
+                <div>
+                    <h2>📥 Importar Facturas Nuevas de Proveedores → Google Sheets</h2>
+                    <p>Filtro 70% Levenshtein contra pestaña "CATEGORIA" (Col. A) · Sin duplicados · Agrega al final de Columna B</p>
+                </div>
+                <button type="button" class="tef-close-btn" onclick="closeImportModal()" title="Cerrar">✕</button>
+            </div>
+
+            <div class="tef-modal-body">
+                <div class="imp-whitelist-bar">
+                    <span id="impWhitelistStatus">⏳ Cargando lista blanca de proveedores desde pestaña "CATEGORIA" (Col. A)...</span>
+                    <button type="button" class="btn-tef-sec" style="padding:6px 12px; font-size:0.8rem;" onclick="loadCategoriaWhitelist(true)">🔄 Recargar Lista</button>
+                </div>
+
+                <div class="tef-grid-2" style="margin-top:0;">
+                    <div class="tef-field">
+                        <label for="impFileInput">1. Archivo de Facturas (.xlsx, .xls, .csv)</label>
+                        <input type="file" id="impFileInput" accept=".csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="handleImportFileUpload(event)">
+                    </div>
+                    <div class="tef-field">
+                        <label>2. Reglas Aplicadas Automáticamente</label>
+                        <div style="font-size:0.82rem; color:#475569; background:#f8fafc; border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px; line-height:1.4;">
+                            • Coincidencia ≥ 70% con <b>CATEGORIA!A:A</b><br>
+                            • Excluye facturas ya existentes en la BD (Folio + RUT/Monto)
+                        </div>
+                    </div>
+                </div>
+
+                <div id="impPreviewSection" style="display:none;">
+                    <div class="tef-summary-grid">
+                        <div class="tef-stat">
+                            <span>Filas en Archivo</span>
+                            <strong id="impStatTotal">0</strong>
+                        </div>
+                        <div class="tef-stat ok">
+                            <span>Nuevas Listas para Agregar</span>
+                            <strong id="impStatNew">0</strong>
+                        </div>
+                        <div class="tef-stat warn">
+                            <span>Duplicadas (Omitidas)</span>
+                            <strong id="impStatDup">0</strong>
+                        </div>
+                        <div class="tef-stat err">
+                            <span>Fuera de Lista (&lt;70%)</span>
+                            <strong id="impStatRejected">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 360px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:36px;"><input type="checkbox" id="impSelectAll" checked onchange="toggleAllImpRows(this.checked)"></th>
+                                    <th>Estado</th>
+                                    <th>RUT Emisor</th>
+                                    <th>Razón Social Emisor</th>
+                                    <th>Núm. Factura</th>
+                                    <th>Fecha Emisión</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="impPreviewBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tef-modal-footer">
+                <div class="tef-status-msg" id="impStatusMsg">Selecciona un archivo de facturas para validar e importar.</div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="btn-tef-sec" onclick="closeImportModal()">Cancelar</button>
+                    <button type="button" class="btn-tef-sec" id="btnImpDownloadXlsx" disabled onclick="downloadFilteredImportExcel()">
+                        ⬇️ Descargar Excel Filtrado
+                    </button>
+                    <button type="button" class="btn-tef-sync" id="btnImpSync" disabled onclick="syncImportToGoogleSheets()">
+                        ✅ Agregar Facturas Nuevas al Sheet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 
     <script>
         const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR_V8M-HiWtYRBtL_uDmmU7ZxyikZUqAeayA-10Ri1UZkHcbcUNnJVLG7gn0X2vL5rtK8Og2VcWmB_m/pub?gid=2136790503&single=true&output=csv";
@@ -2007,6 +2137,381 @@
                 statusEl.innerText = '❌ Error al sincronizar: ' + err.message;
                 alert('❌ Error al sincronizar con Google Sheets: ' + err.message);
                 updateTefSyncButtonState();
+            }
+        }
+
+
+        // =========================================================================
+        // MÓDULO IMPORTACIÓN DE FACTURAS NUEVAS (CATEGORIA!A:A + LEVENSHTEIN 70%)
+        // =========================================================================
+        let impWhitelistRaw = [];
+        let impWhitelistNorm = [];
+        let impParsedRows = [];
+
+        function getActiveScriptConfig() {
+            const DEFAULT_TEF_URL = 'https://script.google.com/macros/s/AKfycbz-FMxnzIJXcZ83krRIvaF7LR5VbNFFSXmah47MXOu4Ez24ILz3sryN7f8f2DbEz40/exec';
+            const DEFAULT_TEF_TOKEN = '061db570e5b0426b961ad11f';
+            const rawSavedUrl = (localStorage.getItem('preomed_tef_script_url_v4') || '').trim();
+            const url = /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(rawSavedUrl) ? rawSavedUrl : DEFAULT_TEF_URL;
+            const token = (localStorage.getItem('preomed_tef_api_token_v4') || '').trim() || DEFAULT_TEF_TOKEN;
+            return { url, token };
+        }
+
+        function normalizarTextoImp(texto) {
+            if (!texto) return "";
+            return texto.toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
+        }
+
+        function calcularSimilitudLevenshtein(str1, str2) {
+            if (str1 === str2) return 1.0;
+            const track = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null));
+            for (let i = 0; i <= str1.length; i += 1) track[0][i] = i;
+            for (let j = 0; j <= str2.length; j += 1) track[j][0] = j;
+            for (let j = 1; j <= str2.length; j += 1) {
+                for (let i = 1; i <= str1.length; i += 1) {
+                    const indicator = str1[i - 1] === str2[j - 1] ? 0 : 1;
+                    track[j][i] = Math.min(
+                        track[j][i - 1] + 1,
+                        track[j - 1][i] + 1,
+                        track[j - 1][i - 1] + indicator
+                    );
+                }
+            }
+            const distancia = track[str2.length][str1.length];
+            const maxLen = Math.max(str1.length, str2.length);
+            return maxLen === 0 ? 1.0 : (1 - (distancia / maxLen));
+        }
+
+        function formatFechaEmisionImp(val) {
+            if (!val) return "";
+            if (val instanceof Date && !isNaN(val.getTime())) {
+                const dd = String(val.getDate()).padStart(2, '0');
+                const mm = String(val.getMonth() + 1).padStart(2, '0');
+                const yyyy = val.getFullYear();
+                return `${dd}-${mm}-${yyyy}`;
+            }
+            const str = String(val).trim();
+            // Si viene YYYY-MM-DD, pasar a DD-MM-YYYY
+            const mIso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (mIso) {
+                return `${mIso[3].padStart(2, '0')}-${mIso[2].padStart(2, '0')}-${mIso[1]}`;
+            }
+            return str;
+        }
+
+        function openImportModal() {
+            document.getElementById('importModal').classList.add('open');
+            loadCategoriaWhitelist(false);
+        }
+
+        function closeImportModal() {
+            document.getElementById('importModal').classList.remove('open');
+        }
+
+        async function loadCategoriaWhitelist(forceReload) {
+            const statusEl = document.getElementById('impWhitelistStatus');
+            if (!forceReload && impWhitelistRaw.length > 0) {
+                statusEl.innerText = `✅ Lista blanca cargada desde "CATEGORIA" (Col. A): ${impWhitelistRaw.length} proveedores activos.`;
+                return;
+            }
+
+            const { url, token } = getActiveScriptConfig();
+            statusEl.innerText = '⏳ Obteniendo lista de proveedores desde Google Sheets ("CATEGORIA" Col. A)...';
+
+            try {
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'getCategorias', token })
+                });
+                const rawText = await resp.text();
+                const result = JSON.parse(rawText);
+                if (!result.ok) throw new Error(result.error || 'No se pudo leer la pestaña CATEGORIA');
+
+                impWhitelistRaw = Array.isArray(result.proveedores) ? result.proveedores : [];
+                impWhitelistNorm = impWhitelistRaw.map(p => normalizarTextoImp(p)).filter(Boolean);
+                statusEl.innerText = `✅ Lista blanca cargada desde "CATEGORIA" (Col. A): ${impWhitelistRaw.length} proveedores activos.`;
+            } catch (err) {
+                console.error(err);
+                statusEl.innerText = '❌ Error al cargar "CATEGORIA" (Col. A): ' + err.message;
+            }
+        }
+
+        function buildExistingInvoicesSet() {
+            const existingDocs = buildSheetIndexForTef();
+            const set = new Set();
+            existingDocs.forEach(d => {
+                if (d.folio) {
+                    if (d.rut) set.add(`${d.rut}|${d.folio}`);
+                    if (d.monto > 0) set.add(`M|${d.folio}|${d.monto}`);
+                }
+            });
+            return set;
+        }
+
+        function handleImportFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById('impStatusMsg');
+            if (impWhitelistNorm.length === 0) {
+                alert('Primero debe cargarse la lista de proveedores desde la pestaña "CATEGORIA" (Col. A). Presiona "Recargar Lista".');
+                return;
+            }
+
+            statusEl.innerText = '⏳ Procesando archivo y validando duplicados localmente...';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const ws = workbook.Sheets[firstSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+                    if (!jsonData.length) {
+                        statusEl.innerText = '⚠️ El archivo seleccionado está vacío.';
+                        return;
+                    }
+
+                    const existingSet = buildExistingInvoicesSet();
+                    const seenInFile = new Set();
+
+                    impParsedRows = [];
+                    let countNew = 0, countDup = 0, countRej = 0;
+
+                    jsonData.forEach((row, idx) => {
+                        const getValFlexible = (posiblesNombres) => {
+                            const keys = Object.keys(row);
+                            for (const nombreBuscado of posiblesNombres) {
+                                const nombreNormalizado = normalizarTextoImp(nombreBuscado);
+                                let keyEncontrada = keys.find(k => normalizarTextoImp(k) === nombreNormalizado);
+                                if (!keyEncontrada) {
+                                    keyEncontrada = keys.find(k => normalizarTextoImp(k).includes(nombreNormalizado));
+                                }
+                                if (keyEncontrada) return row[keyEncontrada];
+                            }
+                            return "";
+                        };
+
+                        const razonSocialRaw = String(getValFlexible(["razon social emisor", "razon social", "proveedor"]) || "").trim();
+                        if (!razonSocialRaw) return;
+
+                        const razonNorm = normalizarTextoImp(razonSocialRaw);
+                        let mejorSim = 0;
+                        for (let w = 0; w < impWhitelistNorm.length; w++) {
+                            const sim = calcularSimilitudLevenshtein(razonNorm, impWhitelistNorm[w]);
+                            if (sim > mejorSim) mejorSim = sim;
+                            if (mejorSim >= 0.70) break;
+                        }
+
+                        const rutCrudo = getValFlexible(["rut emisor", "rut"]);
+                        const rutLimpio = rutCrudo ? rutCrudo.toString().replace(/\./g, '').trim() : "";
+                        const rutNorm = normRutTef(rutLimpio);
+                        const folioRaw = getValFlexible(["num. factura", "numero factura", "folio", "num factura"]);
+                        const folio = normFolioTef(folioRaw);
+                        const fechaEmision = formatFechaEmisionImp(getValFlexible(["fecha emision", "fecha"]));
+                        const totalRaw = getValFlexible(["total", "monto total", "monto"]);
+                        const total = Math.round(parseFloat(String(totalRaw).replace(/\./g, '').replace(/,/g, '.').replace(/[^0-9.-]+/g, "")) || 0);
+
+                        if (mejorSim < 0.70) {
+                            countRej++;
+                            return;
+                        }
+
+                        if (!folio || total <= 0) return;
+
+                        const keyRutFolio = rutNorm ? `${rutNorm}|${folio}` : "";
+                        const keyMontoFolio = `M|${folio}|${total}`;
+
+                        const isDup = (keyRutFolio && (existingSet.has(keyRutFolio) || seenInFile.has(keyRutFolio))) ||
+                                      existingSet.has(keyMontoFolio) || seenInFile.has(keyMontoFolio);
+
+                        if (isDup) {
+                            countDup++;
+                            impParsedRows.push({
+                                id: idx,
+                                selected: false,
+                                status: 'DUP',
+                                rutEmisor: rutLimpio,
+                                razonSocial: razonSocialRaw,
+                                folio,
+                                fechaEmision,
+                                comentario: "",
+                                total
+                            });
+                        } else {
+                            if (keyRutFolio) seenInFile.add(keyRutFolio);
+                            seenInFile.add(keyMontoFolio);
+                            countNew++;
+                            impParsedRows.push({
+                                id: idx,
+                                selected: true,
+                                status: 'NEW',
+                                rutEmisor: rutLimpio,
+                                razonSocial: razonSocialRaw,
+                                folio,
+                                fechaEmision,
+                                comentario: "",
+                                total
+                            });
+                        }
+                    });
+
+                    renderImportPreview(jsonData.length, countNew, countDup, countRej);
+                } catch (err) {
+                    console.error(err);
+                    statusEl.innerText = '❌ Error al leer el archivo: ' + err.message;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderImportPreview(totalArchivo, countNew, countDup, countRej) {
+            document.getElementById('impPreviewSection').style.display = 'block';
+            document.getElementById('impStatTotal').innerText = totalArchivo;
+            document.getElementById('impStatNew').innerText = countNew;
+            document.getElementById('impStatDup').innerText = countDup;
+            document.getElementById('impStatRejected').innerText = countRej;
+
+            const order = { 'NEW': 0, 'DUP': 1 };
+            const sorted = [...impParsedRows].sort((a, b) => order[a.status] - order[b.status]);
+
+            const tbody = document.getElementById('impPreviewBody');
+            if (sorted.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b;">Ninguna factura superó el filtro de 70% de coincidencia con la pestaña CATEGORIA.</td></tr>';
+            } else {
+                tbody.innerHTML = sorted.map(item => {
+                    const isNew = item.status === 'NEW';
+                    const badge = isNew
+                        ? '<span class="tef-badge ok">✅ Nueva</span>'
+                        : '<span class="tef-badge paid">ℹ️ Duplicada</span>';
+                    const chk = isNew
+                        ? `<input type="checkbox" class="imp-row-chk" data-id="${item.id}" ${item.selected ? 'checked' : ''} onchange="toggleImpRow(${item.id}, this.checked)">`
+                        : '<input type="checkbox" disabled>';
+
+                    return `<tr>
+                        <td>${chk}</td>
+                        <td>${badge}</td>
+                        <td>${item.rutEmisor || '-'}</td>
+                        <td>${item.razonSocial}</td>
+                        <td><b>${item.folio}</b></td>
+                        <td>${item.fechaEmision || '-'}</td>
+                        <td><b>${formatCurrency(item.total)}</b></td>
+                    </tr>`;
+                }).join('');
+            }
+
+            updateImportButtonsState();
+        }
+
+        function toggleImpRow(id, checked) {
+            const item = impParsedRows.find(x => x.id === id);
+            if (item) item.selected = checked;
+            updateImportButtonsState();
+        }
+
+        function toggleAllImpRows(checked) {
+            impParsedRows.forEach(item => {
+                if (item.status === 'NEW') item.selected = checked;
+            });
+            document.querySelectorAll('.imp-row-chk').forEach(chk => chk.checked = checked);
+            updateImportButtonsState();
+        }
+
+        function updateImportButtonsState() {
+            const selected = impParsedRows.filter(x => x.status === 'NEW' && x.selected);
+            const totalMonto = selected.reduce((acc, x) => acc + x.total, 0);
+            const btnSync = document.getElementById('btnImpSync');
+            const btnXlsx = document.getElementById('btnImpDownloadXlsx');
+
+            btnSync.disabled = selected.length === 0;
+            btnXlsx.disabled = selected.length === 0;
+            btnSync.innerText = selected.length > 0
+                ? `✅ Agregar ${selected.length} Factura(s) al Sheet (${formatCurrency(totalMonto)})`
+                : '✅ Agregar Facturas Nuevas al Sheet';
+
+            document.getElementById('impStatusMsg').innerText = selected.length > 0
+                ? `${selected.length} factura(s) nueva(s) lista(s) para agregar al final de la Columna B.`
+                : 'No hay facturas nuevas seleccionadas para importar.';
+        }
+
+        function downloadFilteredImportExcel() {
+            const selected = impParsedRows.filter(x => x.status === 'NEW' && x.selected);
+            if (!selected.length) return;
+
+            const rows = selected.map(x => ({
+                "RUT Emisor": x.rutEmisor,
+                "Razón Social Emisor": x.razonSocial,
+                "Núm. Factura": x.folio,
+                "Fecha Emisión": x.fechaEmision,
+                "Comentario de la obligación": x.comentario,
+                "Total": x.total
+            }));
+
+            const headerOrder = [
+                "RUT Emisor", "Razón Social Emisor", "Núm. Factura",
+                "Fecha Emisión", "Comentario de la obligación", "Total"
+            ];
+            const ws = XLSX.utils.json_to_sheet(rows, { header: headerOrder });
+            ws['!cols'] = [{ wch: 15 }, { wch: 40 }, { wch: 15 }, { wch: 15 }, { wch: 40 }, { wch: 12 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Facturas Filtradas");
+            XLSX.writeFile(wb, "Facturas_Nuevas_Estructuradas.xlsx");
+        }
+
+        async function syncImportToGoogleSheets() {
+            const { url, token } = getActiveScriptConfig();
+            const selected = impParsedRows.filter(x => x.status === 'NEW' && x.selected);
+            if (!selected.length) return;
+
+            if (!confirm(`¿Confirmas agregar ${selected.length} factura(s) nueva(s) al final de la Columna B en tu Google Sheet?`)) {
+                return;
+            }
+
+            const btn = document.getElementById('btnImpSync');
+            const statusEl = document.getElementById('impStatusMsg');
+            btn.disabled = true;
+            btn.innerText = '⏳ Agregando facturas al Google Sheet...';
+            statusEl.innerText = '⏳ Enviando facturas nuevas a Google Sheets...';
+
+            try {
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'importarFacturas',
+                        token,
+                        usuario: window.currentUserEmail || 'Portal Proveedores',
+                        facturas: selected.map(x => ({
+                            rutEmisor: x.rutEmisor,
+                            razonSocial: x.razonSocial,
+                            folio: x.folio,
+                            fechaEmision: x.fechaEmision,
+                            comentario: x.comentario,
+                            total: x.total
+                        }))
+                    })
+                });
+
+                const rawText = await resp.text();
+                const result = JSON.parse(rawText);
+                if (!result.ok) throw new Error(result.error || 'Error desconocido al importar');
+
+                const rangoTxt = result.filaInicio ? `Filas ${result.filaInicio} a ${result.filaFin} (Columna B a G)` : 'Sin filas nuevas';
+                statusEl.innerText = `✅ Importación exitosa: ${result.importadasCount} factura(s) agregada(s).`;
+                alert(`✅ Importación completada:\n• Facturas agregadas: ${result.importadasCount}\n• Duplicadas omitidas en servidor: ${result.duplicadasOmitidas}\n• Ubicación: ${rangoTxt}\n\nNota: El CSV publicado de Google Sheets puede tardar 1 a 3 minutos en reflejar las filas nuevas en el dashboard.`);
+
+                loadData(CSV_URL + '&t=' + Date.now());
+                closeImportModal();
+            } catch (err) {
+                console.error(err);
+                statusEl.innerText = '❌ Error al importar: ' + err.message;
+                alert('❌ Error al importar facturas a Google Sheets: ' + err.message);
+                updateImportButtonsState();
             }
         }
 
