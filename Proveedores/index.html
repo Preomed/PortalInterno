@@ -1632,12 +1632,14 @@
                 fechaInput.value = `${yyyy}-${mm}-${dd}`;
             }
 
-            // Configuración integrada por defecto (sobrescribible desde el panel si rota el token)
+            // Configuración integrada verificada (ignora valores corruptos en localStorage)
             const DEFAULT_TEF_URL = 'https://script.google.com/macros/s/AKfycbz-FMxnzIJXcZ83krRIvaF7LR5VbNFFSXmah47MXOu4Ez24ILz3sryN7f8f2DbEz40/exec';
             const DEFAULT_TEF_TOKEN = '061db570e5b0426b961ad11f';
 
-            const savedUrl = localStorage.getItem('preomed_tef_script_url_v2') || DEFAULT_TEF_URL;
-            const savedToken = localStorage.getItem('preomed_tef_api_token_v2') || DEFAULT_TEF_TOKEN;
+            const rawSavedUrl = (localStorage.getItem('preomed_tef_script_url_v4') || '').trim();
+            const savedUrl = /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(rawSavedUrl) ? rawSavedUrl : DEFAULT_TEF_URL;
+            const savedToken = (localStorage.getItem('preomed_tef_api_token_v4') || '').trim() || DEFAULT_TEF_TOKEN;
+
             document.getElementById('tefScriptUrl').value = savedUrl;
             document.getElementById('tefApiToken').value = savedToken;
 
@@ -1651,8 +1653,8 @@
         }
 
         function saveTefConfig() {
-            localStorage.setItem('preomed_tef_script_url_v2', document.getElementById('tefScriptUrl').value.trim());
-            localStorage.setItem('preomed_tef_api_token_v2', document.getElementById('tefApiToken').value.trim());
+            localStorage.setItem('preomed_tef_script_url_v4', document.getElementById('tefScriptUrl').value.trim());
+            localStorage.setItem('preomed_tef_api_token_v4', document.getElementById('tefApiToken').value.trim());
         }
 
         function normFolioTef(val) {
@@ -1930,6 +1932,11 @@
             if (!url || !token) {
                 document.getElementById('tefConfigDetails').open = true;
                 alert('Configura primero la URL del Web App de Google Apps Script y el Token Secreto.');
+                return;
+            }
+            if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) {
+                document.getElementById('tefConfigDetails').open = true;
+                alert('La URL del Web App no es válida. Debe comenzar con "https://script.google.com/macros/s/" y terminar en "/exec".');
                 return;
             }
             if (!fechaIso) {
