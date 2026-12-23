@@ -1634,10 +1634,10 @@
 
             // Configuración integrada por defecto (sobrescribible desde el panel si rota el token)
             const DEFAULT_TEF_URL = 'https://script.google.com/macros/s/AKfycbz-FMxnzIJXcZ83krRIvaF7LR5VbNFFSXmah47MXOu4Ez24ILz3sryN7f8f2DbEz40/exec';
-            const DEFAULT_TEF_TOKEN = '866ae4d2f3a2417fbf2c4600';
+            const DEFAULT_TEF_TOKEN = '061db570e5b0426b961ad11f';
 
             const savedUrl = localStorage.getItem('preomed_tef_script_url_v2') || DEFAULT_TEF_URL;
-            const savedToken = localStorage.getItem('preomed_tef_api_token') || DEFAULT_TEF_TOKEN;
+            const savedToken = localStorage.getItem('preomed_tef_api_token_v2') || DEFAULT_TEF_TOKEN;
             document.getElementById('tefScriptUrl').value = savedUrl;
             document.getElementById('tefApiToken').value = savedToken;
 
@@ -1652,7 +1652,7 @@
 
         function saveTefConfig() {
             localStorage.setItem('preomed_tef_script_url_v2', document.getElementById('tefScriptUrl').value.trim());
-            localStorage.setItem('preomed_tef_api_token', document.getElementById('tefApiToken').value.trim());
+            localStorage.setItem('preomed_tef_api_token_v2', document.getElementById('tefApiToken').value.trim());
         }
 
         function normFolioTef(val) {
@@ -1966,6 +1966,7 @@
                 // text/plain evita preflight CORS en Google Apps Script Web Apps
                 const resp = await fetch(url, {
                     method: 'POST',
+                    redirect: 'follow',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         token,
@@ -1975,7 +1976,15 @@
                     })
                 });
 
-                const result = await resp.json();
+                const rawText = await resp.text();
+                let result;
+                try {
+                    result = JSON.parse(rawText);
+                } catch (parseErr) {
+                    const titleMatch = rawText.match(/<title>(.*?)<\/title>/i);
+                    const detail = titleMatch ? titleMatch[1] : rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+                    throw new Error(`Google devolvió HTML en lugar de JSON (HTTP ${resp.status}): "${detail}". Verifica que la implementación activa esté en "Quién tiene acceso: Cualquier persona" y que la función doPost exista.`);
+                }
                 if (!result.ok) {
                     throw new Error(result.error || 'Error desconocido en Apps Script');
                 }
