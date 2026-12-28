@@ -1,173 +1,727 @@
-<!DOCTYPE html>
+<!DOCTYPE html><html><head><style>html{font-family:'Google Sans Text Numerals','Google Sans Flex','Google Sans',sans-serif}button,input,select,textarea{font-family:inherit}</style></head><!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Estado de Resultados - Dashboard</title>
-    
+    <title>Estado de Resultados - Portal Integrado Preomed</title>
+
     <link rel="icon" type="image/png" href="https://www.preomed.cl/wp-content/uploads/2025/05/iso-66x66.png">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
     <style>
         :root {
             --primary: #1e3a8a;
+            --primary-dark: #172554;
             --primary-light: #eff6ff;
             --accent: #2563eb;
             --text: #1f2937;
+            --muted: #64748b;
             --bg: #f8fafc;
             --card: #ffffff;
             --border: #e2e8f0;
             --success: #059669;
+            --success-bg: #ecfdf5;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
             --error: #dc2626;
+            --error-bg: #fef2f2;
             --highlight: #f1f5f9;
+            --purple: #7c3aed;
+            --purple-bg: #f5f3ff;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-        body { background-color: var(--bg); color: var(--text); padding: 40px 20px; line-height: 1.5; }
-        .container { max-width: 1000px; margin: 0 auto; background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-        
-        header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid var(--border); padding-bottom: 20px; }
-        header img { max-height: 80px; margin: 0 auto 20px auto; display: block; object-fit: contain; }
-        h1 { color: var(--primary); font-size: 24px; text-transform: uppercase; }
-        .subtitle { color: #64748b; font-size: 14px; margin-top: 5px; }
+        body { background-color: var(--bg); color: var(--text); padding: 28px 18px 50px; line-height: 1.5; }
+        .container { max-width: 1240px; margin: 0 auto; background: var(--card); padding: 28px 32px; border-radius: 14px; box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.08); }
 
-        #loadingMessage { text-align: center; padding: 20px; font-weight: 600; color: var(--accent); background: var(--primary-light); border-radius: 8px; margin-bottom: 20px; }
+        /* Header */
+        header { border-bottom: 2px solid var(--border); padding-bottom: 18px; margin-bottom: 22px; }
+        .header-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+        .brand-block { display: flex; align-items: center; gap: 18px; }
+        .brand-block img { max-height: 58px; display: block; object-fit: contain; }
+        .brand-text h1 { color: var(--primary); font-size: 22px; text-transform: uppercase; letter-spacing: 0.3px; }
+        .brand-text .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
 
-        .upload-section { display: none; background: #fff1f2; border: 2px dashed #f43f5e; padding: 30px; text-align: center; border-radius: 8px; margin-bottom: 30px; }
-        .upload-section label { font-weight: 600; color: #e11d48; cursor: pointer; display: block; margin-bottom: 10px; }
-        
-        .controls { display: none; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; background: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 30px; }
-        .control-group { display: flex; flex-direction: column; gap: 8px; }
-        .control-group label { font-size: 13px; font-weight: 600; color: #475569; text-transform: uppercase; }
-        select { padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; }
-        select:focus { border-color: var(--accent); }
+        .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .conn-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f8fafc; color: var(--muted); transition: all 0.2s; }
+        .conn-pill.connected { background: var(--success-bg); border-color: #a7f3d0; color: var(--success); }
+        .conn-pill.disconnected { background: var(--warning-bg); border-color: #fde68a; color: var(--warning); }
+        .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        .user-pill { font-size: 12px; color: var(--muted); background: var(--highlight); padding: 6px 11px; border-radius: 999px; display: none; }
 
-        table { width: 100%; border-collapse: collapse; font-size: 14px; display: none; }
-        th { background: var(--primary); color: white; text-align: left; padding: 12px 15px; font-weight: 600; text-transform: uppercase; font-size: 12px; }
-        td { padding: 10px 15px; border-bottom: 1px solid var(--border); }
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 15px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; text-decoration: none; white-space: nowrap; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .btn-accent { background: var(--accent); color: #fff; }
+        .btn-accent:hover:not(:disabled) { background: #1d4ed8; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover:not(:disabled) { background: #047857; }
+        .btn-warning { background: var(--warning); color: #fff; }
+        .btn-warning:hover:not(:disabled) { background: #b45309; }
+        .btn-danger { background: var(--error); color: #fff; }
+        .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+        .btn-outline { background: #fff; color: var(--text); border-color: #cbd5e1; }
+        .btn-outline:hover:not(:disabled) { background: var(--highlight); border-color: #94a3b8; }
+        .btn-sm { padding: 6px 11px; font-size: 12px; }
+        .btn-lg { padding: 12px 20px; font-size: 14px; }
+
+        /* Navigation Tabs */
+        .nav-tabs { display: flex; gap: 8px; background: var(--highlight); padding: 6px; border-radius: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+        .nav-tab { flex: 1; min-width: 180px; border: none; background: transparent; padding: 11px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+        .nav-tab:hover { color: var(--primary); background: rgba(255,255,255,0.65); }
+        .nav-tab.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+        .tab-badge { display: none; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--primary-light); color: var(--primary); }
+        .tab-badge.visible { display: inline-block; }
+        .tab-badge.alert { background: var(--error-bg); color: var(--error); }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Messages / Banners */
+        .banner { padding: 14px 18px; border-radius: 9px; margin-bottom: 18px; font-size: 13.5px; display: none; align-items: flex-start; justify-content: space-between; gap: 14px; border: 1px solid transparent; }
+        .banner.visible { display: flex; }
+        .banner-info { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; }
+        .banner-success { background: var(--success-bg); color: #065f46; border-color: #a7f3d0; }
+        .banner-warning { background: var(--warning-bg); color: #92400e; border-color: #fde68a; }
+        .banner-error { background: var(--error-bg); color: #991b1b; border-color: #fecaca; }
+
+        #loadingMessage { text-align: center; padding: 18px; font-weight: 600; color: var(--accent); background: var(--primary-light); border-radius: 8px; margin-bottom: 20px; }
+
+        /* KPI Grid */
+        .kpi-grid { display: none; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .kpi-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; border-left: 4px solid var(--primary); }
+        .kpi-card.kpi-green { border-left-color: var(--success); }
+        .kpi-card.kpi-blue { border-left-color: var(--accent); }
+        .kpi-card.kpi-red { border-left-color: var(--error); }
+        .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 4px; }
+        .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+
+        /* Controls */
+        .controls { display: none; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; background: #f8fafc; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 18px; align-items: end; }
+        .control-group { display: flex; flex-direction: column; gap: 6px; }
+        .control-group label { font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; }
+        select, input[type="text"], input[type="url"], input[type="password"] {
+            padding: 9px 11px; border-radius: 7px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; background: #fff; color: var(--text);
+        }
+        select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+        .controls-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+        /* Dropzones */
+        .upload-fallback { display: none; background: #fff1f2; border: 2px dashed #f43f5e; padding: 24px; text-align: center; border-radius: 10px; margin-bottom: 20px; }
+        .upload-fallback label { font-weight: 600; color: #e11d48; cursor: pointer; display: block; margin-bottom: 10px; }
+
+        .drop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 20px; }
+        .dropzone { border: 2px dashed #93c5fd; background: #f8fbff; border-radius: 12px; padding: 26px 20px; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .dropzone:hover, .dropzone.dragover { background: #eff6ff; border-color: var(--accent); transform: translateY(-1px); }
+        .dropzone.purple { border-color: #c4b5fd; background: #faf8ff; }
+        .dropzone.purple:hover, .dropzone.purple.dragover { background: var(--purple-bg); border-color: var(--purple); }
+        .dropzone input[type="file"] { display: none; }
+        .dropzone-icon { font-size: 34px; display: block; margin-bottom: 8px; }
+        .dropzone-title { font-size: 15px; font-weight: 700; color: var(--primary); }
+        .dropzone.purple .dropzone-title { color: var(--purple); }
+        .dropzone-desc { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+        .dropzone-file { font-size: 12.5px; font-weight: 700; color: var(--success); margin-top: 8px; min-height: 18px; }
+
+        /* Section Boxes */
+        .section-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; }
+        .section-box-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+        .section-title { font-size: 15px; font-weight: 700; color: var(--primary); }
+
+        .period-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+        .period-chip { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--primary-light); color: var(--primary); display: none; }
+        .period-chip.visible { display: inline-flex; align-items: center; gap: 5px; }
+
+        /* Summary Strip */
+        .summary-strip { display: none; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+        .summary-strip.visible { display: flex; }
+        .stat-chip { flex: 1; min-width: 150px; background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 10px 14px; }
+        .stat-chip .label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+        .stat-chip .val { font-size: 17px; font-weight: 800; color: var(--primary); margin-top: 2px; }
+        .stat-chip.warn .val { color: var(--error); }
+        .stat-chip.ok .val { color: var(--success); }
+
+        /* Filter Bar */
+        .filter-bar { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .filter-bar.visible { display: flex; }
+        .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+        .filter-pill { padding: 6px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
+        .filter-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .filter-pill.dup-pill.active { background: var(--error); border-color: var(--error); }
+
+        /* Tables */
+        .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+        table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        th { background: var(--primary); color: white; text-align: left; padding: 11px 13px; font-weight: 600; text-transform: uppercase; font-size: 11.5px; letter-spacing: 0.3px; position: sticky; top: 0; z-index: 2; }
+        td { padding: 9px 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
         .text-right { text-align: right; }
-        
+        .text-center { text-align: center; }
+
+        /* Dashboard EERR Row Styles (Original Preserved) */
+        #resultsTable { display: none; }
         .row-total { font-weight: 700; background-color: var(--highlight); color: var(--primary); border-top: 1px solid #cbd5e1; transition: background-color 0.2s; }
         .row-total:hover { background-color: #e2e8f0; }
-        .row-grand-total { font-weight: 800; background-color: var(--primary-light); color: var(--primary); border-top: 2px solid var(--primary); font-size: 15px; }
-        
-        /* Modificadores Visuales */
+        .row-grand-total { font-weight: 800; background-color: var(--primary-light); color: var(--primary); border-top: 2px solid var(--primary); font-size: 14.5px; }
         .no-border-top { border-top: none !important; }
         .no-border-bottom td { border-bottom: none !important; }
-        .pe-highlight { 
-            background-color: #bfdbfe !important; 
-            color: #1e3a8a !important; 
-            font-size: 16px !important; 
-            font-weight: 900 !important; 
-            border-top: 3px solid #1e3a8a !important; 
+        .pe-highlight {
+            background-color: #bfdbfe !important;
+            color: #1e3a8a !important;
+            font-size: 15.5px !important;
+            font-weight: 900 !important;
+            border-top: 3px solid #1e3a8a !important;
         }
         .pe-highlight td { border-bottom: none !important; }
-        
-        /* Estilos de 3 Niveles */
         .row-subitem td:first-child { padding-left: 35px !important; color: #334155; font-size: 13px; font-weight: 600; border-left: 3px solid var(--highlight); }
         .row-subitem.clickable:hover { background-color: #f1f5f9; }
         .row-subsubitem td:first-child { padding-left: 65px !important; color: #64748b; font-size: 12px; border-left: 3px solid #cbd5e1; }
-        
         .toggle-icon { display: inline-block; width: 16px; font-size: 10px; color: var(--accent); text-align: center; margin-right: 6px; }
-        
         .val-positive { color: var(--success); }
         .val-negative { color: var(--error); }
-        .val-percent { font-size: 13px; color: #64748b; font-weight: 600; }
-        
-        .empty-state { text-align: center; color: #64748b; padding: 20px; display: none; }
+        .val-percent { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+
+        /* Preview Table */
+        .preview-scroll { max-height: 460px; overflow-y: auto; }
+        tr.row-duplicate { background: #fef2f2 !important; }
+        tr.row-duplicate td { border-bottom-color: #fecaca; }
+        tr.row-duplicate-forced { background: #fffbeb !important; }
+        .dup-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fee2e2; color: #b91c1c; white-space: nowrap; }
+        .dup-tag.new-tag { background: #d1fae5; color: #065f46; }
+        .dup-tag.forced-tag { background: #fef3c7; color: #92400e; }
+        .inline-edit { width: 100%; min-width: 125px; padding: 5px 7px !important; font-size: 12.5px !important; border-radius: 5px !important; }
+
+        .action-bar { display: none; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+        .action-bar.visible { display: flex; }
+        .action-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .empty-state { text-align: center; color: var(--muted); padding: 28px 16px; font-style: italic; }
+
+        /* Modals */
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+        .modal-backdrop.open { display: flex; }
+        .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 660px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); overflow: hidden; }
+        .modal.modal-wide { max-width: 980px; }
+        .modal-header { padding: 18px 22px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .modal-header.alert-header { background: #b91c1c; }
+        .modal-header h2 { font-size: 17px; display: flex; align-items: center; gap: 8px; }
+        .modal-close { background: rgba(255,255,255,0.18); border: none; color: #fff; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: 700; }
+        .modal-close:hover { background: rgba(255,255,255,0.3); }
+        .modal-body { padding: 20px 22px; overflow-y: auto; font-size: 13.5px; }
+        .modal-footer { padding: 14px 22px; background: #f8fafc; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+        .form-field { margin-bottom: 14px; }
+        .form-field label { display: block; font-size: 12px; font-weight: 700; color: #334155; text-transform: uppercase; margin-bottom: 5px; }
+        .form-field input { width: 100%; }
+        .form-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+        .diag-box { margin-top: 14px; padding: 12px 14px; border-radius: 8px; font-size: 12.5px; display: none; background: #f8fafc; border: 1px solid var(--border); }
+        .diag-box.visible { display: block; }
+
+        .rule-note { font-size: 12.5px; color: #475569; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
+        .rule-note strong { color: var(--primary); }
+
+        @media (max-width: 768px) {
+            body { padding: 14px 10px 30px; }
+            .container { padding: 18px 14px; }
+            .header-top { flex-direction: column; align-items: flex-start; }
+            .controls-actions { justify-content: flex-start; }
+        }
     </style>
 </head>
 <body style="display: none;">
 
+<!-- Catálogos reales extraídos de EERR PREOMED 2026 (se refrescan también en vivo desde DATOS) -->
+<datalist id="listaCategoriasPreomed">
+    <option value="ACREDITACIONES"></option>
+    <option value="ALIANZAS"></option>
+    <option value="ARRIENDOS"></option>
+    <option value="ASESORIAS"></option>
+    <option value="CAJA CHICA"></option>
+    <option value="COMBUSTIBLE"></option>
+    <option value="COMISION GETNET"></option>
+    <option value="DESECHOS BIOLOGICOS"></option>
+    <option value="EQUIPO COMPUTACIONAL"></option>
+    <option value="EQUIPOS MEDICOS"></option>
+    <option value="EQUIPOS Y MAQUINARIAS"></option>
+    <option value="FLETES Y ENCOMIENDAS"></option>
+    <option value="GASTO MEDICO"></option>
+    <option value="GASTOS BASICOS"></option>
+    <option value="GASTOS DE OFICINA"></option>
+    <option value="GASTOS FINANCIEROS"></option>
+    <option value="GASTOS GENERALES"></option>
+    <option value="HONORARIOS"></option>
+    <option value="HONORARIOS ADMIN"></option>
+    <option value="HOSTING"></option>
+    <option value="I-MED"></option>
+    <option value="IMPUESTOS"></option>
+    <option value="INSUMOS"></option>
+    <option value="LABORATORIO (EXTERNOS)"></option>
+    <option value="MANTENCION Y REPARACION"></option>
+    <option value="MANTENIMIENTO DE EQUIPOS"></option>
+    <option value="MARKETING - PUBLICIDAD"></option>
+    <option value="PATENTE COMERCIAL"></option>
+    <option value="R.X. (EXTERNOS)"></option>
+    <option value="REACTIVOS"></option>
+    <option value="SEGURIDAD"></option>
+    <option value="SEGUROS"></option>
+    <option value="SOFTWARE"></option>
+    <option value="TELEFONIA"></option>
+    <option value="TELEFONIA CELULAR"></option>
+    <option value="TRASLADOS"></option>
+    <option value="UTILES DE TRABAJO Y ASEO"></option>
+</datalist>
+
+<datalist id="listaCentrosPreomed">
+    <option value="AFTA CENTRO"></option>
+    <option value="ANTOFAGASTA"></option>
+    <option value="ARICA"></option>
+    <option value="CALAMA"></option>
+    <option value="CONCEPCIÓN"></option>
+    <option value="COPIAPÓ"></option>
+    <option value="DIEGO DE ALMAGRO"></option>
+    <option value="IQUIQUE"></option>
+    <option value="LA SERENA"></option>
+    <option value="OVALLE"></option>
+    <option value="PREOMED"></option>
+    <option value="PREOTEC"></option>
+    <option value="PROVIDENCIA"></option>
+    <option value="PUERTO MONTT"></option>
+    <option value="RANCAGUA"></option>
+    <option value="SALAMANCA"></option>
+    <option value="SIN CENTRO DE COSTO"></option>
+    <option value="VALDIVIA"></option>
+    <option value="VALLENAR"></option>
+    <option value="VIÑA DEL MAR"></option>
+</datalist>
+
 <div class="container">
+    <!-- HEADER -->
     <header>
-        <img src="https://www.preomed.cl/wp-content/uploads/2025/05/350px-rgb-min.webp" alt="Logo Preomed">
-        <h1>Estado de Resultados</h1>
-        <div class="subtitle">Análisis por Sucursal y Periodo (Mes/Año)</div>
+        <div class="header-top">
+            <div class="brand-block">
+                <img src="https://www.preomed.cl/wp-content/uploads/2025/05/350px-rgb-min.webp" alt="Logo Preomed">
+                <div class="brand-text">
+                    <h1>Estado de Resultados — Preomed 2026</h1>
+                    <div class="subtitle">Dashboard por Sucursal/Periodo e Importación Directa a Google Sheets</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span id="userEmailPill" class="user-pill"></span>
+                <button type="button" id="connStatusPill" class="conn-pill disconnected" onclick="abrirModalConfig()" title="Configurar conexión directa a Google Sheets">
+                    <span class="conn-dot"></span>
+                    <span id="connStatusText">Configurar Sheets</span>
+                </button>
+                <a class="btn btn-outline btn-sm" href="https://docs.google.com/spreadsheets/d/1ocnOygTPIW6YQ1amANU-2wChH-6FCOesIBB4b0DNye0/edit?usp=drive_link" target="_blank" rel="noopener">
+                    📄 Abrir Base
+                </a>
+                <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalConfig()">⚙️ Conexión</button>
+            </div>
+        </div>
     </header>
 
-    <div id="loadingMessage">
-        ⏳ Sincronizando datos automáticamente desde Google Sheets...
-    </div>
+    <!-- MAIN TABS -->
+    <nav class="nav-tabs" role="tablist">
+        <button type="button" class="nav-tab active" data-tab="dashboard" onclick="cambiarTab('dashboard')">
+            📊 Dashboard EERR
+        </button>
+        <button type="button" class="nav-tab" data-tab="sueldos" onclick="cambiarTab('sueldos')">
+            💰 Importar Sueldos
+            <span id="badgeSueldos" class="tab-badge">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="egresos" onclick="cambiarTab('egresos')">
+            🧾 Importar Egresos
+            <span id="badgeEgresos" class="tab-badge">0</span>
+            <span id="badgeEgresosDup" class="tab-badge alert">0 dup</span>
+        </button>
+    </nav>
 
-    <div class="upload-section" id="upload-section">
-        <label for="csvFileInput">⚠️ No se pudo conectar automáticamente. Sube el archivo CSV manualmente:</label>
-        <input type="file" id="csvFileInput" accept=".csv" />
-    </div>
-
-    <div class="controls" id="controls">
-        <div class="control-group">
-            <label for="sucursalSelect">Sucursal</label>
-            <select id="sucursalSelect">
-                <option value="ALL">PREOMED SALUD</option>
-            </select>
+    <!-- =================================================================== -->
+    <!-- TAB 1: DASHBOARD EERR                                               -->
+    <!-- =================================================================== -->
+    <section id="tab-dashboard" class="tab-panel active">
+        <div id="loadingMessage">
+            ⏳ Sincronizando datos automáticamente desde Google Sheets...
         </div>
-        <div class="control-group">
-            <label for="periodoSelect">Periodo (Mes / Año)</label>
-            <select id="periodoSelect"></select>
+
+        <div class="upload-fallback" id="upload-section">
+            <label for="csvFileInput">⚠️ No se pudo conectar automáticamente. Sube el archivo CSV manualmente:</label>
+            <input type="file" id="csvFileInput" accept=".csv" />
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid">
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-label">Ingresos por Venta</div>
+                <div class="kpi-value" id="kpiIngresos">$0</div>
+                <div class="kpi-sub" id="kpiContexto">PREOMED SALUD</div>
+            </div>
+            <div class="kpi-card kpi-green">
+                <div class="kpi-label">Margen Bruto</div>
+                <div class="kpi-value" id="kpiMargenBruto">$0</div>
+                <div class="kpi-sub" id="kpiMargenBrutoPct">0.0% sobre ventas</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Margen Operacional</div>
+                <div class="kpi-value" id="kpiMargenOp">$0</div>
+                <div class="kpi-sub" id="kpiMargenOpPct">0.0% sobre ventas</div>
+            </div>
+            <div class="kpi-card" id="kpiUtilidadCard">
+                <div class="kpi-label" id="kpiUtilidadLabel">Utilidad Neta</div>
+                <div class="kpi-value" id="kpiUtilidad">$0</div>
+                <div class="kpi-sub" id="kpiPuntoEq">P. Equilibrio: $0</div>
+            </div>
+        </div>
+
+        <div class="controls" id="controls">
+            <div class="control-group">
+                <label for="sucursalSelect">Sucursal</label>
+                <select id="sucursalSelect">
+                    <option value="ALL">PREOMED SALUD</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="periodoSelect">Periodo (Mes / Año)</label>
+                <select id="periodoSelect"></select>
+            </div>
+            <div class="controls-actions">
+                <button type="button" class="btn btn-outline btn-sm" onclick="cargarDatosDashboard(true)" title="Refrescar datos en vivo desde Google Sheets">🔄 Actualizar</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="expandirColapsarTodo(true)">📂 Expandir</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="expandirColapsarTodo(false)">📁 Colapsar</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="exportarVistaDashboardExcel()">📥 Excel</button>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>Categoría / Concepto</th>
+                        <th class="text-right">Monto</th>
+                        <th class="text-right">%</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="emptyState" class="empty-state" style="display: none;">No hay datos para mostrar con los filtros seleccionados.</div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: GENERADOR E IMPORTADOR DE SUELDOS -> PESTAÑA "Sueldos" (A:D) -->
+    <!-- =================================================================== -->
+    <section id="tab-sueldos" class="tab-panel">
+        <div class="rule-note">
+            <strong>Integración directa con pestaña "Sueldos" (A: Mes · B: Categoria · C: Monto · D: CentroCosto):</strong> Procesa el Libro de Remuneraciones (BUK / Excel / CSV) e inserta las filas del mes seleccionado <strong>automáticamente después de la última fila con texto</strong> en Google Sheets.
+        </div>
+
+        <div class="section-box">
+            <div class="section-box-header">
+                <div class="section-title">1. Mes del Periodo a Importar</div>
+                <span id="sueldosAutoPeriodoChip" class="period-chip">✨ Mes detectado desde el archivo</span>
+            </div>
+            <div class="period-bar">
+                <div class="control-group" style="min-width: 210px;">
+                    <label for="sueldosMesSelect">Mes (Columna A)</label>
+                    <select id="sueldosMesSelect">
+                        <option value="ENERO">ENERO</option>
+                        <option value="FEBRERO">FEBRERO</option>
+                        <option value="MARZO">MARZO</option>
+                        <option value="ABRIL">ABRIL</option>
+                        <option value="MAYO">MAYO</option>
+                        <option value="JUNIO">JUNIO</option>
+                        <option value="JULIO">JULIO</option>
+                        <option value="AGOSTO">AGOSTO</option>
+                        <option value="SEPTIEMBRE">SEPTIEMBRE</option>
+                        <option value="OCTUBRE">OCTUBRE</option>
+                        <option value="NOVIEMBRE">NOVIEMBRE</option>
+                        <option value="DICIEMBRE">DICIEMBRE</option>
+                    </select>
+                </div>
+                <div style="margin-left: auto;">
+                    <button type="button" id="btnCheckSueldos" class="btn btn-outline btn-sm" onclick="verificarPeriodoSueldosEnSheets()" style="display: none;">
+                        🔍 Validar Mes en Sheets
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="dropzone" id="dropzoneSueldos" onclick="document.getElementById('sueldosFileUpload').click()">
+            <span class="dropzone-icon">📁</span>
+            <div class="dropzone-title">2. Seleccionar o Arrastrar Libro de Remuneraciones (Excel o CSV)</div>
+            <div class="dropzone-desc">Debe contener columnas <strong>RUT</strong>, <strong>CARGO</strong>, <strong>AREA</strong>, <strong>CENTRO COSTO</strong>, <strong>TOTAL HABERES</strong> y aportes empleador</div>
+            <div id="sueldosFileName" class="dropzone-file"></div>
+            <input type="file" id="sueldosFileUpload" accept=".xlsx, .xls, .csv" />
+        </div>
+
+        <div id="sueldosBanner" class="banner"></div>
+
+        <div id="sueldosSummaryStrip" class="summary-strip">
+            <div class="stat-chip">
+                <div class="label">Filas a Insertar</div>
+                <div class="val" id="sueldosStatFilas">0</div>
+            </div>
+            <div class="stat-chip">
+                <div class="label">Total Haberes</div>
+                <div class="val" id="sueldosStatHaberes">$0</div>
+            </div>
+            <div class="stat-chip">
+                <div class="label">Total Cotizaciones</div>
+                <div class="val" id="sueldosStatCotiz">$0</div>
+            </div>
+            <div class="stat-chip ok">
+                <div class="label">Total General Sueldos</div>
+                <div class="val" id="sueldosStatTotal">$0</div>
+            </div>
+        </div>
+
+        <div class="table-wrap preview-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Col A · Mes</th>
+                        <th>Col B · Categoria</th>
+                        <th class="text-right">Col C · Monto</th>
+                        <th>Col D · CentroCosto</th>
+                        <th class="text-center" style="width: 70px;">Quitar</th>
+                    </tr>
+                </thead>
+                <tbody id="sueldosTableBody">
+                    <tr>
+                        <td colspan="5" class="empty-state">Sube un archivo de remuneraciones para generar el resumen y enviarlo a la pestaña "Sueldos".</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sueldosActionBar" class="action-bar">
+            <div class="action-group">
+                <button type="button" id="btnInsertarSueldos" class="btn btn-success btn-lg" onclick="insertarSueldosEnSheets()">
+                    📤 Insertar en Google Sheets ("Sueldos")
+                </button>
+                <button type="button" class="btn btn-outline" onclick="exportarSueldosExcel()">
+                    📥 Descargar Excel
+                </button>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="limpiarSueldos()">🗑️ Limpiar</button>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: IMPORTADOR EERR -> PESTAÑA "Egresos" (A:I) + DUPLICADOS      -->
+    <!-- =================================================================== -->
+    <section id="tab-egresos" class="tab-panel">
+        <div class="rule-note">
+            <strong>Integración directa con pestaña "Egresos" (9 columnas A:I) + Filtro Anti-Duplicados:</strong> Inserta después de la última fila con texto y aplica automáticamente <code>=XLOOKUP(F{fila},DATOS!$A$2:$A,DATOS!$B$2:$B,0,0,1)</code> en <strong>Col H (DescCatego)</strong> si la dejas vacía. Valida duplicados exigiendo coincidencia <strong>exacta en Columna D (FolioDoc)</strong>, <strong>exacta en Columna G (MontoDoc)</strong> y <strong>≥ 70% de similitud en Columna F (NomAux)</strong>.
+        </div>
+
+        <div class="drop-grid">
+            <div class="dropzone" id="dropzoneObligaciones" onclick="document.getElementById('fileObligaciones').click()">
+                <span class="dropzone-icon">📁</span>
+                <div class="dropzone-title">Cargar Obligaciones Generales</div>
+                <div class="dropzone-desc">Excluye Sueldos, netea Notas de Crédito en Documentos Tributarios y filtra Boletas de Honorarios</div>
+                <div id="obligacionesFileName" class="dropzone-file"></div>
+                <input type="file" id="fileObligaciones" accept=".xlsx, .xls, .csv" />
+            </div>
+
+            <div class="dropzone purple" id="dropzoneServipag" onclick="document.getElementById('fileServipag').click()">
+                <span class="dropzone-icon">🧾</span>
+                <div class="dropzone-title">Cargar Archivo Servipag</div>
+                <div class="dropzone-desc">Lista blanca de servicios básicos, asignación automática de Centro de Costos y regla vacía → LA SERENA</div>
+                <div id="servipagFileName" class="dropzone-file"></div>
+                <input type="file" id="fileServipag" accept=".xlsx, .xls, .csv" />
+            </div>
+        </div>
+
+        <div id="egresosBanner" class="banner"></div>
+
+        <div id="egresosSummaryStrip" class="summary-strip">
+            <div class="stat-chip">
+                <div class="label">Total Cargados</div>
+                <div class="val" id="egresosStatTotal">0</div>
+            </div>
+            <div class="stat-chip ok">
+                <div class="label">Seleccionados a Insertar</div>
+                <div class="val" id="egresosStatNuevos">0</div>
+            </div>
+            <div class="stat-chip warn">
+                <div class="label">⚠️ Duplicados Detectados</div>
+                <div class="val" id="egresosStatDups">0</div>
+            </div>
+            <div class="stat-chip">
+                <div class="label">Monto a Insertar</div>
+                <div class="val" id="egresosStatMonto">$0</div>
+            </div>
+        </div>
+
+        <div id="egresosFilterBar" class="filter-bar">
+            <div class="filter-pills">
+                <button type="button" class="filter-pill active" data-filter="ALL" onclick="filtrarTablaEgresos('ALL')">Todos (<span id="cntAll">0</span>)</button>
+                <button type="button" class="filter-pill" data-filter="NEW" onclick="filtrarTablaEgresos('NEW')">✅ Nuevos (<span id="cntNew">0</span>)</button>
+                <button type="button" class="filter-pill dup-pill" data-filter="DUP" onclick="filtrarTablaEgresos('DUP')">⚠️ Duplicados (<span id="cntDup">0</span>)</button>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <input type="text" id="egresosSearchInput" placeholder="Buscar por folio, proveedor o C.C..." oninput="renderizarTablaEgresos()" style="min-width: 230px; padding: 6px 10px; font-size: 13px;" />
+                <button type="button" id="btnVerAlertaDups" class="btn btn-warning btn-sm" onclick="abrirModalDuplicados()" style="display: none;">
+                    ⚠️ Ver Alerta Duplicados
+                </button>
+            </div>
+        </div>
+
+        <div class="table-wrap preview-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 42px;">
+                            <input type="checkbox" id="chkAllEgresos" onchange="toggleTodosEgresos(this.checked)" title="Seleccionar / deseleccionar visibles" />
+                        </th>
+                        <th>Estado</th>
+                        <th>Col C · Fecha</th>
+                        <th>Col D · Folio</th>
+                        <th>Col E · RUT</th>
+                        <th>Col F · Proveedor (NomAux)</th>
+                        <th class="text-right">Col G · Monto</th>
+                        <th>Col H · DescCatego</th>
+                        <th>Col I · CentroCosto</th>
+                    </tr>
+                </thead>
+                <tbody id="egresosTableBody">
+                    <tr>
+                        <td colspan="9" class="empty-state">Carga Obligaciones Generales y/o Servipag para previsualizar, validar duplicados e insertar en la pestaña "Egresos".</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="egresosActionBar" class="action-bar">
+            <div class="action-group">
+                <button type="button" id="btnValidarEgresos" class="btn btn-accent" onclick="validarDuplicadosEgresosEnSheets(true)">
+                    🔍 Validar Duplicados en Sheets
+                </button>
+                <button type="button" id="btnInsertarEgresos" class="btn btn-success btn-lg" onclick="insertarEgresosEnSheets()">
+                    📤 Insertar en Google Sheets ("Egresos")
+                </button>
+                <button type="button" class="btn btn-outline" onclick="descargarExcelEgresos()">
+                    📥 Descargar Excel
+                </button>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="limpiarEgresos()">🗑️ Limpiar Datos</button>
+        </div>
+    </section>
+</div>
+
+<!-- ======================================================================= -->
+<!-- MODAL: CONFIGURACIÓN DE CONEXIÓN A GOOGLE SHEETS (APPS SCRIPT)          -->
+<!-- ======================================================================= -->
+<div id="modalConfig" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>⚙️ Conexión Directa a EERR PREOMED 2026</h2>
+            <button type="button" class="modal-close" onclick="cerrarModal('modalConfig')">✕</button>
+        </div>
+        <div class="modal-body">
+            <p style="margin-bottom: 14px; color: #475569;">
+                Conecta este portal con el Web App de Google Apps Script (<code>Codigo.gs</code>) instalado en tu Google Sheet <strong>EERR PREOMED 2026</strong> para insertar <strong>Sueldos (A:D)</strong> y <strong>Egresos (A:I)</strong> automáticamente, validar duplicados en vivo y actualizar <strong>BDATOS</strong> al instante.
+            </p>
+            <div class="form-field">
+                <label for="cfgScriptUrl">URL de la Aplicación Web (Apps Script /exec)</label>
+                <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+                <div class="form-hint">En EERR PREOMED 2026: Extensiones → Apps Script → Implementar → Aplicación web (Acceso: Cualquier persona).</div>
+            </div>
+            <div class="form-field">
+                <label for="cfgApiToken">Token de Seguridad (API_TOKEN)</label>
+                <input type="password" id="cfgApiToken" placeholder="Mismo valor que CONFIG.API_TOKEN en Codigo.gs" />
+                <div class="form-hint">Protege la base de datos para que solo usuarios autorizados puedan insertar filas.</div>
+            </div>
+
+            <div id="cfgDiagBox" class="diag-box"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="probarConexionSheets()">🔌 Probar Conexión y Leer Estructura</button>
+            <button type="button" class="btn btn-primary" onclick="guardarConfiguracion()">💾 Guardar Configuración</button>
         </div>
     </div>
+</div>
 
-    <table id="resultsTable">
-        <thead>
-            <tr>
-                <th>Categoría / Concepto</th>
-                <th class="text-right">Monto</th>
-                <th class="text-right">%</th>
-            </tr>
-        </thead>
-        <tbody></tbody>
-    </table>
-    
-    <div id="emptyState" class="empty-state">No hay datos para mostrar con los filtros seleccionados.</div>
+<!-- ======================================================================= -->
+<!-- MODAL: ALERTA DE REGISTROS DUPLICADOS DETECTADOS EN EGRESOS             -->
+<!-- ======================================================================= -->
+<div id="modalDuplicados" class="modal-backdrop">
+    <div class="modal modal-wide">
+        <div class="modal-header alert-header">
+            <h2>🚨 Alerta de Datos Duplicados Detectados</h2>
+            <button type="button" class="modal-close" onclick="cerrarModal('modalDuplicados')">✕</button>
+        </div>
+        <div class="modal-body">
+            <p id="dupModalIntro" style="margin-bottom: 14px; color: #7f1d1d; font-weight: 600;"></p>
+            <p style="margin-bottom: 14px; font-size: 12.5px; color: #475569;">
+                Regla aplicada: coincidencia exacta en <strong>Columna D (FolioDoc)</strong> + exacta en <strong>Columna G (MontoDoc)</strong> + similitud de texto <strong>≥ 70% en Columna F (NomAux)</strong>. Por seguridad, todos los duplicados fueron <strong>desmarcados automáticamente</strong> para evitar importarlos dos veces.
+            </p>
+            <div class="table-wrap preview-scroll" style="max-height: 360px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Origen</th>
+                            <th>Col D · Folio</th>
+                            <th>Col F · Entrante vs. Existente</th>
+                            <th class="text-center">Similitud Col F</th>
+                            <th class="text-right">Col G · Monto</th>
+                            <th class="text-center">¿Incluir igual?</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dupModalTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="cerrarModal('modalDuplicados'); filtrarTablaEgresos('DUP');">🔎 Revisar en Tabla</button>
+            <button type="button" class="btn btn-primary" onclick="cerrarModal('modalDuplicados')">✅ Entendido (Mantener Protección)</button>
+        </div>
+    </div>
 </div>
 
 <script>
+    // =========================================================================
+    // CONSTANTES GLOBALES Y CONFIGURACIÓN POR DEFECTO
+    // =========================================================================
+    // Opcional: pega aquí la URL /exec y el API_TOKEN de tu despliegue Apps Script
+    // para que todos los usuarios del portal queden conectados automáticamente:
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwLFkGgDNv4fsucbo9zfWCe8UWqvlbMu5CShw9DjdzRH4v5G6NClSxkY2GKL8nvB8U9jw/exec";
+    const DEFAULT_API_TOKEN = "PREOMED_EERR_2026_CAMBIAR_CLAVE";
+
+    const CSV_BASE_URL_ROOT = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT6A2yPziLhHV1MTLYKTDYMFCqnor0GHX_2fsMHu_Y36C7I8cyt_oPtDIdDJpXhoA/pub?gid=1171120709&single=true&output=csv";
+    const MESES_ES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+    const SIMILITUD_MINIMA_COL_F = 0.70;
+
+    window.currentUserEmail = "";
+
+    // Estado Dashboard
     let globalData = [];
     let periodosDisponibles = [];
-    let ordenCategoriasUnicas = []; 
-    
-    const URL_BASE_DATOS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT6A2yPziLhHV1MTLYKTDYMFCqnor0GHX_2fsMHu_Y36C7I8cyt_oPtDIdDJpXhoA/pub?gid=1171120709&single=true&output=csv&_t=" + new Date().getTime();
+    let ordenCategoriasUnicas = [];
+    let lastRenderedDashboardRows = [];
+    let dashboardListenersBound = false;
 
-    window.onload = function() {
-        Papa.parse(URL_BASE_DATOS, {
-            download: true,
-            skipEmptyLines: true,
-            complete: function(results) {
-                document.getElementById('loadingMessage').style.display = 'none';
-                if (results.data && results.data.length > 0) {
-                    procesarDatos(results.data);
-                } else {
-                    document.getElementById('upload-section').style.display = 'block';
-                }
-            },
-            error: function(err) {
-                console.error("Error cargando Google Sheets:", err);
-                document.getElementById('loadingMessage').style.display = 'none';
-                document.getElementById('upload-section').style.display = 'block';
-            }
-        });
-    };
+    // Estado Sueldos (A: Mes | B: Categoria | C: Monto | D: CentroCosto)
+    let sueldosFlatData = [];
 
-    document.getElementById('csvFileInput').addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        if (!file) return;
-        
-        Papa.parse(file, {
-            skipEmptyLines: true,
-            complete: function(results) {
-                document.getElementById('upload-section').style.display = 'none';
-                procesarDatos(results.data);
-            }
-        });
-    });
+    // Estado Egresos (A..I: MesTrib, AnoTrib, FechaDoc, FolioDoc, RutDoc, NomAux, MontoDoc, DescCatego, CentroCosto)
+    let egresosData = [];
+    let egresosFilterMode = "ALL";
+    let egresosSheetValidated = false;
+    let mapaProveedoresLive = {}; // NomAux UPPER -> DescCatego desde pestaña DATOS
 
+    // =========================================================================
+    // UTILIDADES COMPARTIDAS (NÚMEROS CLP/es_MX, FOLIOS, LEVENSHTEIN, FECHAS)
+    // =========================================================================
     function cleanNumber(rawValue) {
-        if (typeof rawValue === 'number') return rawValue;
-        if (!rawValue) return 0;
+        if (typeof rawValue === 'number') return isNaN(rawValue) ? 0 : rawValue;
+        if (rawValue === null || rawValue === undefined || rawValue === '') return 0;
         let s = String(rawValue).trim();
         let isNeg = false;
-        
+
         if (s.startsWith('(') && s.endsWith(')')) {
             isNeg = true;
             s = s.slice(1, -1).trim();
@@ -175,70 +729,436 @@
             isNeg = true;
             s = s.slice(1).trim();
         }
-        
+
         s = s.replace(/[^0-9.,]/g, '');
         if (s === '') return 0;
+
         if (s.includes('.') && s.includes(',')) {
-            s = s.replace(/\\./g, '').replace(',', '.');
+            if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+                s = s.replace(/\./g, '').replace(',', '.');
+            } else {
+                s = s.replace(/,/g, '');
+            }
         } else if (s.includes(',')) {
-            s = s.replace(',', '.');
-        } else if (s.split('.').length > 2) {
-            s = s.replace(/\\./g, '');
-        } else if (s.includes('.') && s.split('.')[1].length === 3) {
-            s = s.replace(/\\./g, '');
+            const parts = s.split(',');
+            if (parts.length > 2) {
+                s = s.replace(/,/g, '');
+            } else if (parts[1].length === 3 && parts[0].length <= 3) {
+                s = s.replace(/,/g, '');
+            } else {
+                s = s.replace(',', '.');
+            }
+        } else if (s.includes('.')) {
+            const parts = s.split('.');
+            if (parts.length > 2) {
+                s = s.replace(/\./g, '');
+            } else if (parts[1].length === 3) {
+                s = s.replace(/\./g, '');
+            }
         }
-        
-        let val = parseFloat(s);
+
+        const val = parseFloat(s);
         if (isNaN(val)) return 0;
         return isNeg ? -val : val;
     }
 
+    function formatearMoneda(valor) {
+        return new Intl.NumberFormat('es-CL', {
+            style: 'currency',
+            currency: 'CLP',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(Math.round(valor || 0));
+    }
+
+    function escapeHtml(str) {
+        return String(str === null || str === undefined ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function normalizeText(str) {
+        return String(str === null || str === undefined ? '' : str)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function normalizeAlphaNum(str) {
+        return normalizeText(str)
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function normalizeFolio(val) {
+        if (val === null || val === undefined) return '';
+        let s = String(val).trim().toUpperCase();
+        if (!s) return '';
+        if (/^[\d.\s]+([,.]0+)?$/.test(s)) {
+            s = s.replace(/([,.]0+)$/, '').replace(/[.\s]/g, '');
+            s = s.replace(/^0+(?=\d)/, '');
+        }
+        return s;
+    }
+
+    function montoKey(rawValue) {
+        return String(Math.round(cleanNumber(rawValue) * 100));
+    }
+
+    function checkSimilarity(s1, s2) {
+        s1 = String(s1 || '').toLowerCase().trim();
+        s2 = String(s2 || '').toLowerCase().trim();
+        if (s1 === s2) return 1.0;
+
+        let longer = s1.length > s2.length ? s1 : s2;
+        let shorter = s1.length > s2.length ? s2 : s1;
+        let longerLength = longer.length;
+        if (longerLength === 0) return 1.0;
+
+        let costs = [];
+        for (let i = 0; i <= longer.length; i++) {
+            let lastValue = i;
+            for (let j = 0; j <= shorter.length; j++) {
+                if (i === 0) costs[j] = j;
+                else if (j > 0) {
+                    let newValue = costs[j - 1];
+                    if (longer.charAt(i - 1) !== shorter.charAt(j - 1)) {
+                        newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
+                    }
+                    costs[j - 1] = lastValue;
+                    lastValue = newValue;
+                }
+            }
+            if (i > 0) costs[shorter.length] = lastValue;
+        }
+        return (longerLength - costs[shorter.length]) / parseFloat(longerLength);
+    }
+
+    function calcularSimilitudProveedor(a, b) {
+        const a1 = normalizeText(a);
+        const b1 = normalizeText(b);
+        if (!a1 || !b1) return 0;
+        if (a1 === b1) return 1.0;
+
+        const simBasic = checkSimilarity(a1, b1);
+        const a2 = normalizeAlphaNum(a);
+        const b2 = normalizeAlphaNum(b);
+        if (a2 && b2 && a2 === b2) return 1.0;
+        const simClean = (a2 && b2) ? checkSimilarity(a2, b2) : 0;
+
+        return Math.max(simBasic, simClean);
+    }
+
+    function extractDateInfo(dateVal) {
+        if (!dateVal) return { mes: '', ano: '', str: '' };
+
+        let day = '';
+        let monthIdx = -1;
+        let year = '';
+
+        if (dateVal instanceof Date && !isNaN(dateVal.getTime())) {
+            day = String(dateVal.getUTCDate()).padStart(2, '0');
+            monthIdx = dateVal.getUTCMonth();
+            year = String(dateVal.getUTCFullYear());
+        } else if (typeof dateVal === 'number') {
+            let jsDate = new Date(Math.round((dateVal - 25569) * 86400 * 1000));
+            jsDate.setMinutes(jsDate.getMinutes() + jsDate.getTimezoneOffset());
+            day = String(jsDate.getDate()).padStart(2, '0');
+            monthIdx = jsDate.getMonth();
+            year = String(jsDate.getFullYear());
+        } else {
+            let dStr = String(dateVal).trim();
+            let parts = dStr.split(/[-/ \.]/);
+
+            if (parts.length >= 3) {
+                if (parts[0].length === 4) {
+                    year = parts[0];
+                    monthIdx = parseInt(parts[1], 10) - 1;
+                    day = String(parts[2]).padStart(2, '0');
+                } else {
+                    let p0 = parseInt(parts[0], 10);
+                    let p1 = parseInt(parts[1], 10);
+                    let p2 = parts[2].trim();
+                    year = p2.length === 2 ? "20" + p2 : p2;
+
+                    if (p0 > 12) {
+                        day = String(p0).padStart(2, '0');
+                        monthIdx = p1 - 1;
+                    } else if (p1 > 12) {
+                        monthIdx = p0 - 1;
+                        day = String(p1).padStart(2, '0');
+                    } else {
+                        day = String(p0).padStart(2, '0');
+                        monthIdx = p1 - 1;
+                    }
+                }
+            } else {
+                let date = new Date(dStr);
+                if (!isNaN(date.getTime())) {
+                    day = String(date.getDate()).padStart(2, '0');
+                    monthIdx = date.getMonth();
+                    year = String(date.getFullYear());
+                }
+            }
+        }
+
+        if (day && monthIdx >= 0 && monthIdx <= 11 && year) {
+            let mesTexto = MESES_ES[monthIdx];
+            let monthStr = String(monthIdx + 1).padStart(2, '0');
+            let fechaFormateada = `${day}/${monthStr}/${year}`;
+            return { mes: mesTexto, ano: year, str: fechaFormateada };
+        }
+        return { mes: '', ano: '', str: String(dateVal) };
+    }
+
+    function mostrarBanner(elId, tipo, htmlMsg) {
+        const el = document.getElementById(elId);
+        if (!htmlMsg) {
+            el.className = 'banner';
+            el.innerHTML = '';
+            return;
+        }
+        el.className = `banner visible banner-${tipo}`;
+        el.innerHTML = `<div>${htmlMsg}</div><button type="button" onclick="mostrarBanner('${elId}','','')" style="background:none;border:none;cursor:pointer;font-weight:700;color:inherit;">✕</button>`;
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN, CONFIGURACIÓN Y CLIENTE APPS SCRIPT
+    // =========================================================================
+    function cambiarTab(tabName) {
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+            panel.classList.toggle('active', panel.id === 'tab-' + tabName);
+        });
+    }
+
+    function getAppsScriptConfig() {
+        const url = (localStorage.getItem('preomed_eerr_script_url') || DEFAULT_APPS_SCRIPT_URL || '').trim();
+        const token = (localStorage.getItem('preomed_eerr_api_token') || DEFAULT_API_TOKEN || '').trim();
+        return { url, token };
+    }
+
+    function actualizarIndicadorConexion() {
+        const cfg = getAppsScriptConfig();
+        const pill = document.getElementById('connStatusPill');
+        const txt = document.getElementById('connStatusText');
+        if (cfg.url) {
+            pill.className = 'conn-pill connected';
+            txt.textContent = 'Google Sheets Conectado';
+        } else {
+            pill.className = 'conn-pill disconnected';
+            txt.textContent = 'Configurar Conexión Sheets';
+        }
+    }
+
+    function abrirModalConfig() {
+        const cfg = getAppsScriptConfig();
+        document.getElementById('cfgScriptUrl').value = cfg.url;
+        document.getElementById('cfgApiToken').value = cfg.token;
+        document.getElementById('cfgDiagBox').className = 'diag-box';
+        document.getElementById('modalConfig').classList.add('open');
+    }
+
+    function cerrarModal(id) {
+        document.getElementById(id).classList.remove('open');
+    }
+
+    function guardarConfiguracion() {
+        const url = document.getElementById('cfgScriptUrl').value.trim();
+        const token = document.getElementById('cfgApiToken').value.trim();
+
+        if (url && !url.startsWith('https://script.google.com/')) {
+            alert('La URL debe corresponder a un despliegue de Google Apps Script (https://script.google.com/macros/s/.../exec).');
+            return;
+        }
+        localStorage.setItem('preomed_eerr_script_url', url);
+        localStorage.setItem('preomed_eerr_api_token', token);
+        actualizarIndicadorConexion();
+        cerrarModal('modalConfig');
+        if (url) cargarCatalogosEnVivo();
+    }
+
+    async function callAppsScript(action, extraPayload = {}, overrideCfg = null) {
+        const cfg = overrideCfg || getAppsScriptConfig();
+        if (!cfg.url) {
+            throw new Error('No has configurado la URL del Web App de Google Apps Script. Haz clic en "⚙️ Conexión".');
+        }
+        const body = JSON.stringify({
+            action,
+            token: cfg.token,
+            userEmail: window.currentUserEmail || '',
+            ...extraPayload
+        });
+
+        const resp = await fetch(cfg.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body,
+            redirect: 'follow'
+        });
+
+        const text = await resp.text();
+        let data;
+        try {
+            data = JSON.parse(text);
+        } catch (err) {
+            throw new Error('La respuesta de Apps Script no es JSON válido. Verifica que el despliegue tenga acceso "Cualquier persona" y que la URL termine en /exec.');
+        }
+        if (!data.ok) {
+            throw new Error(data.error || 'Error desconocido en Apps Script.');
+        }
+        return data;
+    }
+
+    async function cargarCatalogosEnVivo() {
+        try {
+            const res = await callAppsScript('status');
+            if (res.mapaProveedores) mapaProveedoresLive = res.mapaProveedores;
+            if (Array.isArray(res.categoriasDisponibles) && res.categoriasDisponibles.length > 0) {
+                const dl = document.getElementById('listaCategoriasPreomed');
+                dl.innerHTML = res.categoriasDisponibles.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+            }
+            if (egresosData.length > 0) renderizarTablaEgresos();
+        } catch (e) {
+            // Silencioso en carga inicial
+        }
+    }
+
+    async function probarConexionSheets() {
+        const url = document.getElementById('cfgScriptUrl').value.trim();
+        const token = document.getElementById('cfgApiToken').value.trim();
+        const box = document.getElementById('cfgDiagBox');
+        box.className = 'diag-box visible';
+        box.style.background = '#eff6ff';
+        box.style.borderColor = '#bfdbfe';
+        box.innerHTML = '⏳ Conectando con Google Sheets y leyendo estructura...';
+
+        try {
+            const res = await callAppsScript('status', {}, { url, token });
+            if (res.mapaProveedores) mapaProveedoresLive = res.mapaProveedores;
+
+            box.style.background = '#ecfdf5';
+            box.style.borderColor = '#a7f3d0';
+            const sInfo = res.sueldos && res.sueldos.encontrada
+                ? `✅ <strong>${escapeHtml(res.sueldos.nombre)}</strong> (A:D) — Última fila con texto: <strong>${res.sueldos.ultimaFilaConTexto}</strong> → Próxima inserción: <strong>Fila ${res.sueldos.proximaFilaInsercion}</strong><br><span style="color:#475569">Columnas: ${escapeHtml((res.sueldos.headers || []).join(' | '))}</span>`
+                : '❌ Pestaña "Sueldos" no encontrada';
+            const eInfo = res.egresos && res.egresos.encontrada
+                ? `✅ <strong>${escapeHtml(res.egresos.nombre)}</strong> (A:I) — Última fila con texto: <strong>${res.egresos.ultimaFilaConTexto}</strong> → Próxima inserción: <strong>Fila ${res.egresos.proximaFilaInsercion}</strong><br><span style="color:#475569">Columnas: ${escapeHtml((res.egresos.headers || []).join(' | '))}</span>`
+                : '❌ Pestaña "Egresos" no encontrada';
+
+            box.innerHTML = `
+                <div style="font-weight:700;color:#065f46;margin-bottom:6px;">✅ Conexión exitosa con: ${escapeHtml(res.spreadsheetName)}</div>
+                <div style="margin-bottom:6px;">${sInfo}</div>
+                <div style="margin-bottom:6px;">${eInfo}</div>
+                <div style="color:#475569;">📚 Catálogo DATOS sincronizado: <strong>${res.mapaProveedoresCount || 0}</strong> proveedores mapeados.</div>
+            `;
+        } catch (err) {
+            box.style.background = '#fef2f2';
+            box.style.borderColor = '#fecaca';
+            box.innerHTML = `<strong style="color:#991b1b;">❌ Error de conexión:</strong> ${escapeHtml(err.message)}`;
+        }
+    }
+
+    // =========================================================================
+    // MÓDULO 1: DASHBOARD EERR (LIVE BDATOS + FALLBACK CSV PUBLICADO)
+    // =========================================================================
+    async function cargarDatosDashboard(isManualRefresh = false) {
+        const loadingEl = document.getElementById('loadingMessage');
+        loadingEl.style.display = 'block';
+        loadingEl.textContent = isManualRefresh
+            ? '🔄 Actualizando Estado de Resultados en vivo desde Google Sheets...'
+            : '⏳ Sincronizando datos automáticamente desde Google Sheets...';
+
+        // Si Apps Script está conectado, intentar lectura directa en tiempo real de BDATOS (sin caché de 5 min)
+        if (getAppsScriptConfig().url) {
+            try {
+                const liveRes = await callAppsScript('get_bdatos');
+                if (liveRes.rows && liveRes.rows.length > 0) {
+                    loadingEl.style.display = 'none';
+                    document.getElementById('upload-section').style.display = 'none';
+                    procesarDatos(liveRes.rows);
+                    return;
+                }
+            } catch (e) {
+                console.warn('Lectura directa BDATOS no disponible, usando CSV publicado:', e.message);
+            }
+        }
+
+        const urlFresh = CSV_BASE_URL_ROOT + "&_t=" + new Date().getTime();
+        Papa.parse(urlFresh, {
+            download: true,
+            skipEmptyLines: true,
+            complete: function(results) {
+                loadingEl.style.display = 'none';
+                if (results.data && results.data.length > 0) {
+                    document.getElementById('upload-section').style.display = 'none';
+                    procesarDatos(results.data);
+                } else {
+                    document.getElementById('upload-section').style.display = 'block';
+                }
+            },
+            error: function(err) {
+                console.error("Error cargando Google Sheets:", err);
+                loadingEl.style.display = 'none';
+                document.getElementById('upload-section').style.display = 'block';
+            }
+        });
+    }
+
     function procesarDatos(allRows) {
         let headerIndex = -1;
-        for(let i = 0; i < allRows.length; i++) {
+        for (let i = 0; i < allRows.length; i++) {
             const row = allRows[i].map(col => typeof col === 'string' ? col.trim() : col);
-            if(row.includes('SUCURSAL') && row.includes('CATEGORIA')) {
+            if (row.includes('SUCURSAL') && row.includes('CATEGORIA')) {
                 headerIndex = i;
                 break;
             }
         }
-        
-        if(headerIndex === -1) {
+
+        if (headerIndex === -1) {
             alert('No se detectaron los encabezados SUCURSAL y CATEGORIA. Verifica el archivo.');
             document.getElementById('upload-section').style.display = 'block';
             return;
         }
-        
+
         const fields = allRows[headerIndex].map(f => typeof f === 'string' ? f.trim() : f);
         const dataRows = allRows.slice(headerIndex + 1);
         periodosDisponibles = fields.filter(f => f !== 'SUCURSAL' && f !== 'CATEGORIA' && f !== '');
-        
+
         let processedRows = [];
         dataRows.forEach(rowArray => {
             let obj = {};
             fields.forEach((field, index) => {
                 obj[field] = rowArray[index];
             });
-            
+
             if (!obj.CATEGORIA || String(obj.CATEGORIA).trim() === '') return;
-            
+
             let categoriaOriginal = String(obj.CATEGORIA);
 
             if (categoriaOriginal === 'GASTOS GENERALES') {
-                obj.CATEGORIA = 'OTROS GASTOS'; 
+                obj.CATEGORIA = 'OTROS GASTOS';
             } else if (categoriaOriginal === 'GASTOS GENERALES ') {
-                obj.CATEGORIA = 'GASTOS GENERALES'; 
+                obj.CATEGORIA = 'GASTOS GENERALES';
             }
 
             let catStr = String(obj.CATEGORIA).trim();
             let catUpper = catStr.toUpperCase();
-            
+
             if (catUpper.includes('PÉRDIDA DEL EJERCICIO') || catUpper.includes('PERDIDA DEL EJERCICIO') || catUpper.includes('UTILIDAD ANTES')) {
                 obj.CATEGORIA = 'UTILIDAD ANTES DE IMPUESTO';
             } else if (catUpper.includes('PÉRDIDA DESPUÉS') || catUpper.includes('PERDIDA DESPUES') || catUpper.includes('UTILIDAD DESPUES') || catUpper.includes('UTILIDAD DESPUÉS')) {
                 obj.CATEGORIA = 'UTILIDAD DESPUES DE IMPUESTO';
             }
-            
+
             processedRows.push(obj);
         });
 
@@ -260,7 +1180,7 @@
                 break;
             }
         }
-        
+
         if (maxIdx !== -1) {
             ordenCategoriasUnicas = ordenCategoriasUnicas.slice(0, maxIdx + 1);
         }
@@ -268,22 +1188,28 @@
 
         inicializarFiltros();
         document.getElementById('controls').style.display = 'grid';
+        document.getElementById('kpiGrid').style.display = 'grid';
         document.getElementById('resultsTable').style.display = 'table';
     }
 
     function inicializarFiltros() {
         const sucursalSelect = document.getElementById('sucursalSelect');
+        const prevSuc = sucursalSelect.value;
         sucursalSelect.innerHTML = '<option value="ALL">PREOMED SALUD</option>';
         const sucursales = [...new Set(globalData.map(r => r.SUCURSAL).filter(s => s))].sort();
-        
+
         sucursales.forEach(s => {
             const opt = document.createElement('option');
             opt.value = s;
             opt.textContent = s;
             sucursalSelect.appendChild(opt);
         });
+        if (prevSuc && (prevSuc === 'ALL' || sucursales.includes(prevSuc))) {
+            sucursalSelect.value = prevSuc;
+        }
 
         const periodoSelect = document.getElementById('periodoSelect');
+        const prevPer = periodoSelect.value;
         periodoSelect.innerHTML = '';
         periodosDisponibles.forEach(p => {
             const opt = document.createElement('option');
@@ -291,30 +1217,32 @@
             opt.textContent = p;
             periodoSelect.appendChild(opt);
         });
-        
-        const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-        let fechaActual = new Date();
-        fechaActual.setMonth(fechaActual.getMonth() - 1);
-        let nombreMesAnterior = meses[fechaActual.getMonth()];
 
-        const mesEncontrado = periodosDisponibles.find(p => p.trim().toUpperCase() === nombreMesAnterior);
-        if (mesEncontrado) {
-            periodoSelect.value = mesEncontrado;
+        if (prevPer && periodosDisponibles.includes(prevPer)) {
+            periodoSelect.value = prevPer;
         } else {
-            const anioTotal = periodosDisponibles.find(p => !isNaN(p));
-            if (anioTotal) periodoSelect.value = anioTotal;
+            let fechaActual = new Date();
+            fechaActual.setMonth(fechaActual.getMonth() - 1);
+            let nombreMesAnterior = MESES_ES[fechaActual.getMonth()];
+
+            const mesEncontrado = periodosDisponibles.find(p => p.trim().toUpperCase() === nombreMesAnterior);
+            if (mesEncontrado) {
+                periodoSelect.value = mesEncontrado;
+            } else {
+                const anioTotal = periodosDisponibles.find(p => !isNaN(p));
+                if (anioTotal) periodoSelect.value = anioTotal;
+            }
         }
 
-        sucursalSelect.addEventListener('change', renderizarTabla);
-        periodoSelect.addEventListener('change', renderizarTabla);
+        if (!dashboardListenersBound) {
+            sucursalSelect.addEventListener('change', renderizarTabla);
+            periodoSelect.addEventListener('change', renderizarTabla);
+            dashboardListenersBound = true;
+        }
 
         renderizarTabla();
     }
 
-    function formatearMoneda(valor) {
-        return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(valor);
-    }
-    
     function formatName(name, val) {
         if (val < 0 && name.toUpperCase().includes('UTILIDAD')) {
             return name.toUpperCase().replace(/UTILIDAD/ig, 'PÉRDIDA');
@@ -325,14 +1253,14 @@
     }
 
     function toggleGrupo(parentId, e) {
-        if (e) e.stopPropagation(); 
-        
+        if (e) e.stopPropagation();
+
         const children = document.querySelectorAll('.child-of-' + parentId);
         if (children.length === 0) return;
-        
+
         let firstChild = Array.from(children).find(c => c.classList.contains('direct-child-of-' + parentId));
         if (!firstChild) return;
-        
+
         const isHidden = firstChild.style.display === 'none';
         const icon = document.querySelector('#' + parentId + ' .toggle-icon');
         if (icon) icon.textContent = isHidden ? '▼' : '▶';
@@ -350,6 +1278,16 @@
         }
     }
 
+    function expandirColapsarTodo(expandir) {
+        document.querySelectorAll('#resultsTable tbody tr').forEach(tr => {
+            if (tr.classList.contains('row-subitem') || tr.classList.contains('row-subsubitem')) {
+                tr.style.display = expandir ? 'table-row' : 'none';
+            }
+            const icon = tr.querySelector('.toggle-icon');
+            if (icon) icon.textContent = expandir ? '▼' : '▶';
+        });
+    }
+
     function renderizarTabla() {
         const sucursal = document.getElementById('sucursalSelect').value;
         const periodo = document.getElementById('periodoSelect').value;
@@ -357,9 +1295,10 @@
         const emptyState = document.getElementById('emptyState');
         const table = document.getElementById('resultsTable');
         tbody.innerHTML = '';
+        lastRenderedDashboardRows = [];
 
         const agrupado = {};
-        
+
         globalData.forEach(row => {
             if (sucursal !== 'ALL' && row.SUCURSAL !== sucursal) return;
             const cat = String(row.CATEGORIA).trim();
@@ -368,14 +1307,16 @@
             if (!agrupado[cat]) agrupado[cat] = 0;
             agrupado[cat] += val;
         });
-        
+
         if (Object.keys(agrupado).length === 0) {
             table.style.display = 'none';
+            document.getElementById('kpiGrid').style.display = 'none';
             emptyState.style.display = 'block';
             return;
         }
 
         table.style.display = 'table';
+        document.getElementById('kpiGrid').style.display = 'grid';
         emptyState.style.display = 'none';
 
         const getV = (str) => {
@@ -395,7 +1336,7 @@
         const calcMargenBruto = calcIngresos - calcCostosVenta;
         setV('MARGEN BRUTO', calcMargenBruto);
 
-        const calcGastosGen = getV('GASTOS GENERALES'); 
+        const calcGastosGen = getV('GASTOS GENERALES');
         const calcGastosRRHH = getV('GASTOS DE RR. HH.') || getV('GASTOS DE RR.HH.');
         const calcMargenOp = calcMargenBruto - calcGastosGen - calcGastosRRHH;
         setV('MARGEN OPERACIONAL', calcMargenOp);
@@ -405,14 +1346,8 @@
         const calcUtilidadAntes = calcMargenOp - calcCostosFin - calcDepreciacion;
         setV('UTILIDAD ANTES', calcUtilidadAntes);
 
-        // --- CÁLCULO DE IMPUESTO CORREGIDO ---
-        // Calcula el 12,5% sobre la utilidad antes de impuesto. Si hay pérdida (menor a 0), el impuesto es 0.
-        let calcImpuesto = 0;
-        if (calcUtilidadAntes > 0) {
-            calcImpuesto = calcUtilidadAntes * 0.125;
-        }
+        let calcImpuesto = calcUtilidadAntes > 0 ? calcUtilidadAntes * 0.125 : 0;
         setV('IMPUESTO A LA RENTA', calcImpuesto);
-        // -------------------------------------
 
         const calcUtilidadDespues = calcUtilidadAntes - calcImpuesto;
         setV('UTILIDAD DESPUES', calcUtilidadDespues);
@@ -424,6 +1359,21 @@
             if (mgContribucion !== 0) calcPuntoEq = calcCostosFijos / mgContribucion;
         }
         setV('PUNTO DE EQUILIBRIO', calcPuntoEq);
+
+        // Tarjetas KPI
+        const pctStr = (v) => calcIngresos !== 0 ? ((v / calcIngresos) * 100).toFixed(1) + '% sobre ventas' : '-';
+        document.getElementById('kpiIngresos').textContent = formatearMoneda(calcIngresos);
+        document.getElementById('kpiContexto').textContent = `${sucursal === 'ALL' ? 'PREOMED SALUD' : sucursal} · ${periodo}`;
+        document.getElementById('kpiMargenBruto').textContent = formatearMoneda(calcMargenBruto);
+        document.getElementById('kpiMargenBrutoPct').textContent = pctStr(calcMargenBruto);
+        document.getElementById('kpiMargenOp').textContent = formatearMoneda(calcMargenOp);
+        document.getElementById('kpiMargenOpPct').textContent = pctStr(calcMargenOp);
+        document.getElementById('kpiUtilidadLabel').textContent = calcUtilidadDespues < 0 ? 'Pérdida Neta' : 'Utilidad Neta';
+        const kpiUtilEl = document.getElementById('kpiUtilidad');
+        kpiUtilEl.textContent = formatearMoneda(calcUtilidadDespues);
+        kpiUtilEl.className = 'kpi-value ' + (calcUtilidadDespues < 0 ? 'val-negative' : 'val-positive');
+        document.getElementById('kpiUtilidadCard').className = 'kpi-card ' + (calcUtilidadDespues < 0 ? 'kpi-red' : 'kpi-green');
+        document.getElementById('kpiPuntoEq').textContent = 'P. Equilibrio: ' + formatearMoneda(calcPuntoEq);
 
         let valorBase = calcIngresos;
 
@@ -471,7 +1421,7 @@
             if (isL1 || isTotalRow) {
                 curL1 = { name: cat, isTotal: isTotalRow, children: [] };
                 tree.push(curL1);
-                curL2 = null; 
+                curL2 = null;
             } else if (isL2) {
                 curL2 = { name: cat, children: [] };
                 if (curL1) curL1.children.push({ type: 'L2', node: curL2 });
@@ -507,41 +1457,28 @@
             let tr1 = document.createElement('tr');
             let idL1 = 'l1-' + l1Counter++;
             tr1.className = l1.isTotal ? 'row-grand-total' : 'row-total';
-            
+
             let nameUpper = l1.name.toUpperCase();
-            
-            if (nameUpper.includes('UTILIDAD ANTES')) {
-                tr1.classList.add('no-border-bottom'); 
-            }
-            if (nameUpper.includes('IMPUESTO A LA RENTA')) {
-                tr1.classList.add('no-border-top'); 
-            }
-            if (nameUpper.includes('UTILIDAD DESPUES') || nameUpper.includes('UTILIDAD NETA')) {
-                tr1.classList.add('no-border-bottom'); 
-            }
-            if (nameUpper.includes('COSTOS FIJOS')) {
-                tr1.classList.add('no-border-top'); 
-                tr1.classList.add('no-border-bottom'); 
-            }
-            if (nameUpper.includes('COSTOS VARIABLES')) {
-                tr1.classList.add('no-border-top'); 
-            }
-            if (nameUpper.includes('EQUILIBRIO')) {
-                tr1.classList.add('pe-highlight'); 
-            }
+            if (nameUpper.includes('UTILIDAD ANTES')) tr1.classList.add('no-border-bottom');
+            if (nameUpper.includes('IMPUESTO A LA RENTA')) tr1.classList.add('no-border-top');
+            if (nameUpper.includes('UTILIDAD DESPUES') || nameUpper.includes('UTILIDAD NETA')) tr1.classList.add('no-border-bottom');
+            if (nameUpper.includes('COSTOS FIJOS')) { tr1.classList.add('no-border-top'); tr1.classList.add('no-border-bottom'); }
+            if (nameUpper.includes('COSTOS VARIABLES')) tr1.classList.add('no-border-top');
+            if (nameUpper.includes('EQUILIBRIO')) tr1.classList.add('pe-highlight');
 
             let nameFormattedL1 = formatName(l1.name, valL1);
-            let catHtml = nameFormattedL1;
-            
+            let catHtml = escapeHtml(nameFormattedL1);
+
             if (!l1.isTotal && hasChildren) {
                 tr1.id = idL1;
                 tr1.style.cursor = 'pointer';
                 tr1.onclick = function(e) { toggleGrupo(this.id, e); };
-                catHtml = `<span class="toggle-icon">▶</span> ${nameFormattedL1}`;
+                catHtml = `<span class="toggle-icon">▶</span> ${escapeHtml(nameFormattedL1)}`;
             }
-            
-            let pctL1 = (valorBase !== 0 && !l1.name.toUpperCase().includes('EQUILIBRIO')) ? ((valL1 / valorBase) * 100).toFixed(1) + '%' : '-';
-            
+
+            let pctL1 = (valorBase !== 0 && !nameUpper.includes('EQUILIBRIO')) ? ((valL1 / valorBase) * 100).toFixed(1) + '%' : '-';
+            lastRenderedDashboardRows.push({ Nivel: 'Nivel 1', Concepto: nameFormattedL1, Monto: Math.round(valL1), Porcentaje: pctL1 });
+
             tr1.innerHTML = `
                 <td>${catHtml}</td>
                 <td class="text-right ${valL1 < 0 ? 'val-negative' : ''}">${formatearMoneda(valL1)}</td>
@@ -553,16 +1490,17 @@
                 if (child.type === 'L3') {
                     let valL3 = agrupado[child.name] || 0;
                     if (valL3 === 0) return;
-                    
+
                     let tr3 = document.createElement('tr');
                     tr3.className = `row-subsubitem child-of-${idL1} direct-child-of-${idL1}`;
                     tr3.style.display = 'none';
-                    
+
                     let nameFormattedL3 = formatName(child.name, valL3);
                     let pctL3 = valorBase !== 0 ? ((valL3 / valorBase) * 100).toFixed(1) + '%' : '-';
-                    
+                    lastRenderedDashboardRows.push({ Nivel: 'Nivel 3', Concepto: '    ' + nameFormattedL3, Monto: Math.round(valL3), Porcentaje: pctL3 });
+
                     tr3.innerHTML = `
-                        <td>${nameFormattedL3}</td>
+                        <td>${escapeHtml(nameFormattedL3)}</td>
                         <td class="text-right ${valL3 < 0 ? 'val-negative' : ''}">${formatearMoneda(valL3)}</td>
                         <td class="text-right val-percent">${pctL3}</td>
                     `;
@@ -571,25 +1509,26 @@
                     let l2Node = child.node;
                     let valL2 = agrupado[l2Node.name] || 0;
                     let l2HasChildren = l2Node.children.some(l3 => (agrupado[l3] || 0) !== 0);
-                    
+
                     if (valL2 === 0 && !l2HasChildren) return;
 
                     let tr2 = document.createElement('tr');
                     let idL2 = 'l2-' + l2Counter++;
                     tr2.className = `row-subitem child-of-${idL1} direct-child-of-${idL1}`;
                     tr2.style.display = 'none';
-                    
+
                     let nameFormattedL2 = formatName(l2Node.name, valL2);
-                    let l2Html = nameFormattedL2;
-                    
+                    let l2Html = escapeHtml(nameFormattedL2);
+
                     if (l2HasChildren) {
                         tr2.id = idL2;
                         tr2.classList.add('clickable');
                         tr2.onclick = function(e) { toggleGrupo(this.id, e); };
-                        l2Html = `<span class="toggle-icon">▶</span> ${nameFormattedL2}`;
+                        l2Html = `<span class="toggle-icon">▶</span> ${escapeHtml(nameFormattedL2)}`;
                     }
 
                     let pctL2 = valorBase !== 0 ? ((valL2 / valorBase) * 100).toFixed(1) + '%' : '-';
+                    lastRenderedDashboardRows.push({ Nivel: 'Nivel 2', Concepto: '  ' + nameFormattedL2, Monto: Math.round(valL2), Porcentaje: pctL2 });
 
                     tr2.innerHTML = `
                         <td>${l2Html}</td>
@@ -604,12 +1543,13 @@
                         let tr3 = document.createElement('tr');
                         tr3.className = `row-subsubitem child-of-${idL1} child-of-${idL2} direct-child-of-${idL2}`;
                         tr3.style.display = 'none';
-                        
+
                         let nameFormattedL3 = formatName(l3Name, valL3);
                         let pctL3 = valorBase !== 0 ? ((valL3 / valorBase) * 100).toFixed(1) + '%' : '-';
-                        
+                        lastRenderedDashboardRows.push({ Nivel: 'Nivel 3', Concepto: '    ' + nameFormattedL3, Monto: Math.round(valL3), Porcentaje: pctL3 });
+
                         tr3.innerHTML = `
-                            <td>${nameFormattedL3}</td>
+                            <td>${escapeHtml(nameFormattedL3)}</td>
                             <td class="text-right ${valL3 < 0 ? 'val-negative' : ''}">${formatearMoneda(valL3)}</td>
                             <td class="text-right val-percent">${pctL3}</td>
                         `;
@@ -619,8 +1559,1090 @@
             });
         });
     }
+
+    function exportarVistaDashboardExcel() {
+        if (!lastRenderedDashboardRows.length) return;
+        const suc = document.getElementById('sucursalSelect').value;
+        const per = document.getElementById('periodoSelect').value;
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(lastRenderedDashboardRows);
+        ws['!cols'] = [{ wch: 10 }, { wch: 42 }, { wch: 18 }, { wch: 12 }];
+        XLSX.utils.book_append_sheet(wb, ws, "EERR");
+        XLSX.writeFile(wb, `EERR_${suc === 'ALL' ? 'PREOMED' : suc}_${per}.xlsx`);
+    }
+
+    // =========================================================================
+    // MÓDULO 2: GENERADOR E IMPORTADOR DE SUELDOS -> "Sueldos" (A:D)
+    // =========================================================================
+    function inicializarSelectorMesSueldos() {
+        const mesSel = document.getElementById('sueldosMesSelect');
+        const now = new Date();
+        const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        mesSel.value = MESES_ES[prevMonth.getMonth()];
+
+        mesSel.addEventListener('change', () => {
+            renderizarTablaSueldos();
+            if (sueldosFlatData.length > 0 && getAppsScriptConfig().url) {
+                verificarPeriodoSueldosEnSheets();
+            }
+        });
+    }
+
+    function detectarMesDesdeArchivo(rawData, headerRowIdx, fileName) {
+        const textos = [fileName || ''];
+        for (let r = 0; r < Math.min(headerRowIdx, 12); r++) {
+            if (Array.isArray(rawData[r])) textos.push(rawData[r].join(' '));
+        }
+        const blob = normalizeText(textos.join(' ')).toUpperCase();
+        for (let i = 0; i < MESES_ES.length; i++) {
+            if (blob.includes(MESES_ES[i])) return MESES_ES[i];
+        }
+        return null;
+    }
+
+    function procesarArchivoSueldos(file) {
+        if (!file) return;
+        document.getElementById('sueldosFileName').textContent = '⏳ Procesando: ' + file.name + '...';
+        mostrarBanner('sueldosBanner', '', '');
+
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            try {
+                const data = new Uint8Array(ev.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rawData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                const headerRowIdx = rawData.findIndex(row =>
+                    Array.isArray(row) &&
+                    row.some(cell => String(cell).toUpperCase().trim() === 'RUT') &&
+                    row.some(cell => String(cell).toUpperCase().trim() === 'CARGO')
+                );
+
+                if (headerRowIdx === -1) {
+                    mostrarBanner('sueldosBanner', 'error', '❌ No se encontró la fila de encabezados con las columnas <strong>RUT</strong> y <strong>CARGO</strong>. Verifica el archivo.');
+                    document.getElementById('sueldosFileName').textContent = 'Error de formato.';
+                    return;
+                }
+
+                const mesDetectado = detectarMesDesdeArchivo(rawData, headerRowIdx, file.name);
+                const chip = document.getElementById('sueldosAutoPeriodoChip');
+                if (mesDetectado) {
+                    document.getElementById('sueldosMesSelect').value = mesDetectado;
+                    chip.textContent = `✨ Mes detectado automáticamente: ${mesDetectado}`;
+                    chip.classList.add('visible');
+                } else {
+                    chip.classList.remove('visible');
+                }
+
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet, { range: headerRowIdx, defval: 0 });
+                procesarDatosSueldos(jsonData);
+                document.getElementById('sueldosFileName').textContent = '✅ Archivo procesado: ' + file.name;
+
+                if (getAppsScriptConfig().url && sueldosFlatData.length > 0) {
+                    verificarPeriodoSueldosEnSheets();
+                }
+            } catch (error) {
+                mostrarBanner('sueldosBanner', 'error', '❌ Error al procesar el archivo de sueldos: ' + escapeHtml(error.message));
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function procesarDatosSueldos(jsonData) {
+        let grouped = {};
+
+        jsonData.forEach(row => {
+            let area = String(row['AREA'] || '').trim().toLowerCase();
+            let ccOriginal = String(row['CENTRO COSTO'] || '').trim().toUpperCase();
+            let cargo = String(row['CARGO'] || '').trim().toLowerCase();
+
+            if (!area || area === '-' || area === 'undefined') return;
+
+            let cc = ccOriginal;
+            let partesArea = area.split(',');
+            let ultimaParteArea = partesArea[partesArea.length - 1].trim();
+
+            let sucursalDetectada = ultimaParteArea
+                .replace(/operaciones/g, '')
+                .replace(/administración/g, '')
+                .replace(/administracion/g, '')
+                .trim();
+
+            const mapaSucursales = {
+                "copiapo": "COPIAPÓ",
+                "concepcion": "CONCEPCIÓN",
+                "casa matriz": "ANTOFAGASTA",
+                "antofagasta centro": "AFTA CENTRO",
+                "santiago": "PROVIDENCIA"
+            };
+
+            if (area.includes("administración antofagasta centro") || area.includes("administracion antofagasta centro")) {
+                cc = "ANTOFAGASTA";
+            } else if (mapaSucursales[sucursalDetectada]) {
+                cc = mapaSucursales[sucursalDetectada];
+            } else if (sucursalDetectada) {
+                cc = sucursalDetectada.toUpperCase();
+            }
+
+            if (!cc || cc === 'NAN' || cc === '0') return;
+
+            let sis = cleanNumber(row['SIS']);
+            let mutual = cleanNumber(row['MUTUAL']);
+            let cesantia = cleanNumber(row['SEGURO CESANTÍA EMPLEADOR']);
+            let afp = cleanNumber(row['AFP PREVISION EMPLEADOR']);
+            let expVida = cleanNumber(row['COTIZACIÓN EXPECTATIVA DE VIDA']);
+            let haberes = cleanNumber(row['TOTAL HABERES']);
+            let aportes = sis + mutual + cesantia + afp + expVida;
+
+            let cat = 'OTROS';
+            if (
+                cargo.includes('gerente comercial') ||
+                cargo.includes('ejecutivo/a comercial') ||
+                cargo.includes('ejecutivo comercial') ||
+                cargo.includes('ejecutiva comercial') ||
+                cargo.includes('kam')
+            ) {
+                cat = 'COMERCIAL';
+            } else if (
+                ccOriginal === 'GERENCIA' ||
+                cargo.includes('gerente general') ||
+                cargo.includes('subgerente general') ||
+                cargo.includes('director/a ejecutivo/a') ||
+                cargo.includes('director ejecutivo') ||
+                cargo.includes('directora ejecutiva')
+            ) {
+                cat = 'GERENCIA';
+            } else if (ccOriginal === 'PRORRATEO') {
+                cat = 'PRORRATEO';
+            } else if (area.includes('administraci')) {
+                cat = 'ADMIN';
+            } else if (area.includes('operaciones')) {
+                cat = 'OP';
+            }
+
+            if (
+                cargo.includes('atención al cliente') ||
+                cargo.includes('atencion al cliente') ||
+                cargo.includes('asistente de finanzas') ||
+                cargo.includes('especialista en psicología') ||
+                cargo.includes('especialista en psicologia') ||
+                cargo.includes('gerente general') ||
+                cargo.includes('subgerente general') ||
+                cargo.includes('director/a ejecutivo/a') ||
+                cargo.includes('director ejecutivo') ||
+                cargo.includes('directora ejecutiva')
+            ) {
+                if (cat !== 'GERENCIA') cat = 'PRORRATEO';
+                cc = 'PRORRATEO';
+            }
+
+            if (cat !== 'OTROS') {
+                let key = cat + '|' + cc;
+                if (!grouped[key]) grouped[key] = { cat: cat, cc: cc, haberes: 0, aportes: 0 };
+                grouped[key].haberes += haberes;
+                grouped[key].aportes += aportes;
+            }
+        });
+
+        sueldosFlatData = [];
+        const addFlatData = (catFilter, habName, cotiName) => {
+            Object.values(grouped).filter(g => g.cat === catFilter).forEach(g => {
+                if (g.haberes > 0 || g.aportes > 0) {
+                    sueldosFlatData.push({ Categoria: habName, Totales: Math.round(g.haberes), Centro_de_Costos: g.cc, tipo: 'HABER' });
+                    sueldosFlatData.push({ Categoria: cotiName, Totales: Math.round(g.aportes), Centro_de_Costos: g.cc, tipo: 'COTIZ' });
+                }
+            });
+        };
+
+        addFlatData('ADMIN', 'SUELDOS ADMIN', 'COTIZACIONES ADMIN');
+        addFlatData('OP', 'SUELDOS OP', 'COTIZACIONES OP');
+        addFlatData('PRORRATEO', 'SUELDOS PRORRATEO', 'COTIZACIONES PRO');
+        addFlatData('GERENCIA', 'SUELDO GERENCIA', 'COTIZACIONES GERENCIA');
+        addFlatData('COMERCIAL', 'SUELDO COMERCIAL', 'COTIZACIONES COM');
+
+        renderizarTablaSueldos();
+    }
+
+    function renderizarTablaSueldos() {
+        const tbody = document.getElementById('sueldosTableBody');
+        const mes = document.getElementById('sueldosMesSelect').value;
+        const badge = document.getElementById('badgeSueldos');
+
+        tbody.innerHTML = '';
+
+        if (sueldosFlatData.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Sube un archivo de remuneraciones para generar el resumen y enviarlo a la pestaña "Sueldos".</td></tr>';
+            document.getElementById('sueldosSummaryStrip').classList.remove('visible');
+            document.getElementById('sueldosActionBar').classList.remove('visible');
+            document.getElementById('btnCheckSueldos').style.display = 'none';
+            badge.classList.remove('visible');
+            return;
+        }
+
+        let sumHab = 0, sumCot = 0;
+        sueldosFlatData.forEach((row, idx) => {
+            if (row.tipo === 'HABER') sumHab += row.Totales;
+            else sumCot += row.Totales;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><span style="font-weight:700;color:#475569;">${escapeHtml(mes)}</span></td>
+                <td><strong>${escapeHtml(row.Categoria)}</strong></td>
+                <td class="text-right">${formatearMoneda(row.Totales)}</td>
+                <td>${escapeHtml(row.Centro_de_Costos)}</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="eliminarFilaSueldo(${idx})" title="Quitar fila">✕</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('sueldosStatFilas').textContent = sueldosFlatData.length;
+        document.getElementById('sueldosStatHaberes').textContent = formatearMoneda(sumHab);
+        document.getElementById('sueldosStatCotiz').textContent = formatearMoneda(sumCot);
+        document.getElementById('sueldosStatTotal').textContent = formatearMoneda(sumHab + sumCot);
+        document.getElementById('sueldosSummaryStrip').classList.add('visible');
+        document.getElementById('sueldosActionBar').classList.add('visible');
+        document.getElementById('btnCheckSueldos').style.display = 'inline-flex';
+        badge.textContent = sueldosFlatData.length;
+        badge.classList.add('visible');
+    }
+
+    function eliminarFilaSueldo(idx) {
+        sueldosFlatData.splice(idx, 1);
+        renderizarTablaSueldos();
+    }
+
+    function limpiarSueldos() {
+        sueldosFlatData = [];
+        document.getElementById('sueldosFileName').textContent = '';
+        document.getElementById('sueldosAutoPeriodoChip').classList.remove('visible');
+        mostrarBanner('sueldosBanner', '', '');
+        renderizarTablaSueldos();
+    }
+
+    async function verificarPeriodoSueldosEnSheets() {
+        if (!sueldosFlatData.length) return;
+        const mes = document.getElementById('sueldosMesSelect').value;
+        mostrarBanner('sueldosBanner', 'info', `⏳ Consultando pestaña "Sueldos" para el mes <strong>${escapeHtml(mes)}</strong>...`);
+
+        try {
+            const res = await callAppsScript('check_duplicates_sueldos', {
+                periodoMes: mes,
+                rows: sueldosFlatData
+            });
+
+            if (res.existingPeriodRows > 0 || res.exactRowMatches > 0) {
+                mostrarBanner(
+                    'sueldosBanner',
+                    'warning',
+                    `⚠️ <strong>Alerta de mes ya ingresado:</strong> La pestaña "<strong>${escapeHtml(res.sheetName)}</strong>" ya contiene <strong>${res.existingPeriodRows}</strong> fila(s) para <strong>${escapeHtml(mes)}</strong>` +
+                    (res.exactRowMatches > 0 ? ` y <strong>${res.exactRowMatches}</strong> coincidencia(s) exacta(s)` : '') +
+                    `. Próxima fila disponible después de la última con texto: <strong>Fila ${res.proximaFilaInsercion}</strong>.`
+                );
+            } else {
+                mostrarBanner(
+                    'sueldosBanner',
+                    'success',
+                    `✅ Listo para importar: No existen filas previas de <strong>${escapeHtml(mes)}</strong> en "<strong>${escapeHtml(res.sheetName)}</strong>". Se insertarán ${sueldosFlatData.length} filas en <strong>A${res.proximaFilaInsercion}:D${res.proximaFilaInsercion + sueldosFlatData.length - 1}</strong>.`
+                );
+            }
+        } catch (err) {
+            mostrarBanner('sueldosBanner', 'warning', `ℹ️ No se pudo validar contra Google Sheets: ${escapeHtml(err.message)}`);
+        }
+    }
+
+    async function insertarSueldosEnSheets() {
+        if (!sueldosFlatData.length) return;
+        const cfg = getAppsScriptConfig();
+        if (!cfg.url) {
+            abrirModalConfig();
+            return;
+        }
+
+        const mes = document.getElementById('sueldosMesSelect').value;
+        if (!confirm(`¿Insertar ${sueldosFlatData.length} filas de sueldos del mes ${mes} en la pestaña "Sueldos" (columnas A:D) después de la última fila con texto?`)) {
+            return;
+        }
+
+        const btn = document.getElementById('btnInsertarSueldos');
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '⏳ Insertando en "Sueldos"...';
+
+        try {
+            const res = await callAppsScript('append_sueldos', {
+                periodoMes: mes,
+                rows: sueldosFlatData
+            });
+
+            mostrarBanner(
+                'sueldosBanner',
+                'success',
+                `✅ <strong>¡Importación de Sueldos completada!</strong> Se insertaron <strong>${res.insertedCount} filas</strong> en <code>${escapeHtml(res.rangeA1)}</code>. Ya puedes presionar "🔄 Actualizar" en el Dashboard.`
+            );
+        } catch (err) {
+            mostrarBanner('sueldosBanner', 'error', '❌ Error al insertar Sueldos en Google Sheets: ' + escapeHtml(err.message));
+        } finally {
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
+    }
+
+    function exportarSueldosExcel() {
+        if (sueldosFlatData.length === 0) return;
+        const mes = document.getElementById('sueldosMesSelect').value;
+        const wb = XLSX.utils.book_new();
+        let wsData = [["Mes", "Categoria", "Monto", "CentroCosto"]];
+        sueldosFlatData.forEach(row => {
+            wsData.push([mes, row.Categoria, row.Totales, row.Centro_de_Costos]);
+        });
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        ws['!cols'] = [{ wch: 14 }, { wch: 25 }, { wch: 15 }, { wch: 22 }];
+        XLSX.utils.book_append_sheet(wb, ws, "Sueldos");
+        XLSX.writeFile(wb, `Resumen_Sueldos_${mes}.xlsx`);
+    }
+
+    // =========================================================================
+    // MÓDULO 3: IMPORTADOR EERR -> "Egresos" (A:I) + FILTRO DUPLICADOS
+    // =========================================================================
+    function ordenarEgresosCronologicamente() {
+        egresosData.sort((a, b) => {
+            let anoA = parseInt(a.AnoTrib, 10) || 0;
+            let anoB = parseInt(b.AnoTrib, 10) || 0;
+            if (anoA !== anoB) return anoA - anoB;
+
+            let mesA = MESES_ES.indexOf(a.MesTrib);
+            let mesB = MESES_ES.indexOf(b.MesTrib);
+            if (mesA !== mesB) return mesA - mesB;
+
+            let diaA = parseInt(String(a.FechaDoc || '').split('/')[0], 10) || 0;
+            let diaB = parseInt(String(b.FechaDoc || '').split('/')[0], 10) || 0;
+            return diaA - diaB;
+        });
+    }
+
+    function detectarDuplicadosLocalesEnLote() {
+        const seen = {};
+        let dupCount = 0;
+
+        egresosData.forEach((item, idx) => {
+            if (item.duplicateInfo && item.duplicateInfo.source === 'LOTE_ACTUAL') {
+                item.duplicateInfo = null;
+            }
+            const fNorm = normalizeFolio(item.FolioDoc);
+            if (!fNorm) return;
+
+            const key = fNorm + '|' + montoKey(item.MontoDoc);
+            if (seen[key]) {
+                for (let prev of seen[key]) {
+                    const sim = calcularSimilitudProveedor(item.NomAux, prev.NomAux);
+                    if (sim >= SIMILITUD_MINIMA_COL_F) {
+                        if (!item.duplicateInfo) {
+                            item.duplicateInfo = {
+                                source: 'LOTE_ACTUAL',
+                                existingRow: prev.rowNum,
+                                existingFolio: prev.FolioDoc,
+                                existingProveedor: prev.NomAux,
+                                existingMonto: prev.MontoDoc,
+                                similarity: Math.round(sim * 1000) / 10
+                            };
+                            item.selected = false;
+                            dupCount++;
+                        }
+                        break;
+                    }
+                }
+                seen[key].push({ rowNum: idx + 1, FolioDoc: item.FolioDoc, NomAux: item.NomAux, MontoDoc: item.MontoDoc });
+            } else {
+                seen[key] = [{ rowNum: idx + 1, FolioDoc: item.FolioDoc, NomAux: item.NomAux, MontoDoc: item.MontoDoc }];
+            }
+        });
+        return dupCount;
+    }
+
+    function procesarArchivoObligaciones(file) {
+        if (!file) return;
+        document.getElementById('obligacionesFileName').textContent = '⏳ Procesando: ' + file.name + '...';
+
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            try {
+                const data = new Uint8Array(ev.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                let agregados = 0;
+
+                workbook.SheetNames.forEach(sheetName => {
+                    let normalizedSheetName = sheetName.trim().toLowerCase();
+                    if (normalizedSheetName === "sueldos y leyes sociales") return;
+
+                    let sheet = workbook.Sheets[sheetName];
+                    let jsonData = XLSX.utils.sheet_to_json(sheet, { defval: null });
+
+                    if (normalizedSheetName === "documentos tributarios") {
+                        const tiposFacturaValidos = ["Factura Electrónica de Venta", "Factura Electrónica Exenta"];
+
+                        let parsedRows = jsonData.map(row => {
+                            let fechaOriginal = row["Fecha de emisión"] || row["Fecha Emisión"] || row["Fecha"] || "";
+                            let dateInfo = extractDateInfo(fechaOriginal);
+                            let tipo = String(row["Tipo"] || "").trim();
+                            let folio = row["Núm. Boletaq"] || row["Núm. Factura"] || row["Folio"] || row["Núm. Rendición"] || "";
+                            let rut = row["RUT Contraparte"] || row["RUT Emisor"] || row["RUT"] || "";
+                            let nomAux = String(row["Razón Social Emisor"] || row["Razón Social Contraparte"] || row["Contraparte"] || row["Razón Social"] || "").trim();
+                            let monto = cleanNumber(row["Total"] !== null && row["Total"] !== undefined ? row["Total"] : row["Neto + Impuesto"]);
+
+                            return {
+                                fechaOriginal, dateInfo, tipo, folio, rut, nomAux,
+                                emisorNorm: nomAux.toUpperCase(),
+                                monto,
+                                excluded: (!fechaOriginal && !folio && !rut && monto === 0)
+                            };
+                        });
+
+                        parsedRows.forEach(nc => {
+                            if (nc.excluded || nc.tipo !== "Nota de Crédito Electrónica") return;
+
+                            let exactMatch = parsedRows.find(fac =>
+                                !fac.excluded &&
+                                tiposFacturaValidos.includes(fac.tipo) &&
+                                fac.emisorNorm === nc.emisorNorm &&
+                                Math.abs(fac.monto - nc.monto) < 0.01
+                            );
+
+                            if (exactMatch) {
+                                exactMatch.excluded = true;
+                                nc.excluded = true;
+                                return;
+                            }
+
+                            let dateMatches = parsedRows.filter(fac =>
+                                !fac.excluded &&
+                                tiposFacturaValidos.includes(fac.tipo) &&
+                                fac.dateInfo.str === nc.dateInfo.str &&
+                                fac.emisorNorm === nc.emisorNorm
+                            );
+
+                            if (dateMatches.length > 0) {
+                                let targetFac = dateMatches.find(fac => fac.monto >= nc.monto) || dateMatches[0];
+                                targetFac.monto = targetFac.monto - nc.monto;
+                                nc.excluded = true;
+                            }
+                        });
+
+                        parsedRows.forEach(item => {
+                            if (item.excluded) return;
+                            egresosData.push({
+                                MesTrib: item.dateInfo.mes,
+                                AnoTrib: item.dateInfo.ano,
+                                FechaDoc: item.dateInfo.str,
+                                FolioDoc: item.folio,
+                                RutDoc: item.rut,
+                                NomAux: item.nomAux,
+                                MontoDoc: Math.round(item.monto),
+                                DescCatego: "",
+                                CentroCosto: "",
+                                selected: true,
+                                duplicateInfo: null
+                            });
+                            agregados++;
+                        });
+                        return;
+                    }
+
+                    jsonData.forEach(row => {
+                        if (normalizedSheetName === "boleta de honorarios") {
+                            let tipoBH = String(row["Tipo"] || "").trim();
+                            if (tipoBH !== "Boleta de Honorarios Electrónica") return;
+                            let estadoBH = String(row["Estado"] || "").trim().toLowerCase();
+                            if (estadoBH === "nula") return;
+                        }
+
+                        let fechaOriginal = row["Fecha de emisión"] || row["Fecha Emisión"] || row["Fecha"] || "";
+                        let dateInfo = extractDateInfo(fechaOriginal);
+                        let folio = row["Núm. Boletaq"] || row["Núm. Factura"] || row["Folio"] || row["Núm. Rendición"] || "";
+                        let rut = row["RUT Contraparte"] || row["RUT Emisor"] || row["RUT"] || "";
+                        let nomAux = String(row["Razón Social Contraparte"] || row["Razón Social Emisor"] || row["Contraparte"] || row["Razón Social"] || "").trim();
+                        let monto = cleanNumber(row["Neto + Impuesto"] !== null && row["Neto + Impuesto"] !== undefined ? row["Neto + Impuesto"] : row["Total"]);
+
+                        if (!fechaOriginal && !folio && !rut && monto === 0) return;
+
+                        egresosData.push({
+                            MesTrib: dateInfo.mes,
+                            AnoTrib: dateInfo.ano,
+                            FechaDoc: dateInfo.str,
+                            FolioDoc: folio,
+                            RutDoc: rut,
+                            NomAux: nomAux,
+                            MontoDoc: Math.round(monto),
+                            DescCatego: "",
+                            CentroCosto: "",
+                            selected: true,
+                            duplicateInfo: null
+                        });
+                        agregados++;
+                    });
+                });
+
+                document.getElementById('obligacionesFileName').textContent = `✅ ${file.name} (+${agregados} registros)`;
+                postCargaEgresos(`Obligaciones Generales cargadas (+${agregados} registros).`);
+            } catch (error) {
+                mostrarBanner('egresosBanner', 'error', '❌ Error en Obligaciones Generales: ' + escapeHtml(error.message));
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function procesarArchivoServipag(file) {
+        if (!file) return;
+        document.getElementById('servipagFileName').textContent = '⏳ Procesando: ' + file.name + '...';
+
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            try {
+                const data = new Uint8Array(ev.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                let agregados = 0;
+
+                const mapCentros = {
+                    "santiago": "PROVIDENCIA",
+                    "of 604": "PROVIDENCIA",
+                    "of 605": "PROVIDENCIA",
+                    "of 606": "PROVIDENCIA",
+                    "of 507": "PROVIDENCIA",
+                    "providencia": "PROVIDENCIA",
+                    "calama": "CALAMA",
+                    "las bandurrias": "ANTOFAGASTA",
+                    "av estadio": "LA SERENA",
+                    "serena": "LA SERENA",
+                    "of 315": "OVALLE",
+                    "ovalle": "OVALLE",
+                    "numero personal yoselyn": "PREOMED",
+                    "copiapo": "COPIAPÓ",
+                    "antofa centro": "AFTA CENTRO"
+                };
+
+                workbook.SheetNames.forEach(sheetName => {
+                    let sheet = workbook.Sheets[sheetName];
+                    let jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null });
+
+                    jsonData.forEach((row, index) => {
+                        if (index < 12) return;
+
+                        let colB = row[1] || "";
+                        let colC = row[2] || "";
+                        let colD = row[3] || 0;
+                        let colF = row[5] || "";
+
+                        let cStr = String(colC).trim().toLowerCase();
+
+                        let exceptionTarget = "casa 96 agua costalaguna";
+                        if (cStr.includes(exceptionTarget) || (cStr !== "" && checkSimilarity(cStr, exceptionTarget) >= 0.70)) {
+                            return;
+                        }
+
+                        if (!colB && !colF && colD === 0) return;
+
+                        let outCentroCosto = "";
+                        if (cStr === "") {
+                            outCentroCosto = "LA SERENA";
+                        } else {
+                            for (let keyword in mapCentros) {
+                                if (cStr.includes(keyword)) {
+                                    outCentroCosto = mapCentros[keyword];
+                                    break;
+                                }
+                            }
+                            if (outCentroCosto === "") {
+                                for (let keyword in mapCentros) {
+                                    if (checkSimilarity(cStr, keyword) >= 0.70) {
+                                        outCentroCosto = mapCentros[keyword];
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        let bStr = String(colB).trim().toLowerCase();
+                        let rutOut = "";
+                        let nomOut = "";
+                        let isWhitelisted = false;
+
+                        if (bStr.includes("aguas antofagasta")) {
+                            rutOut = "76418976-0"; nomOut = "AGUAS DE ANTOFAGASTA S.A."; isWhitelisted = true;
+                        } else if (bStr.includes("enel")) {
+                            rutOut = "96800570-7"; nomOut = "ENEL DISTRIBUCION CHILE S.A."; isWhitelisted = true;
+                        } else if (bStr.includes("cge")) {
+                            rutOut = "76411321-7"; nomOut = "COMPANIA GENERAL DE ELECTRICIDAD S.A."; isWhitelisted = true;
+                        } else if (bStr.includes("aguas del valle")) {
+                            rutOut = "99541380-9"; nomOut = "AGUAS DEL VALLE S A"; isWhitelisted = true;
+                        } else if (bStr.includes("nueva atacama")) {
+                            rutOut = "76850128-9"; nomOut = "NUEVA ATACAMA S.A."; isWhitelisted = true;
+                        }
+
+                        if (!isWhitelisted) return;
+
+                        let dateInfo = extractDateInfo(colF);
+                        let folio = dateInfo.str.replace(/\D/g, '');
+                        let parsedMonto = Math.round(cleanNumber(colD));
+
+                        egresosData.push({
+                            MesTrib: dateInfo.mes,
+                            AnoTrib: dateInfo.ano,
+                            FechaDoc: dateInfo.str,
+                            FolioDoc: folio,
+                            RutDoc: rutOut,
+                            NomAux: nomOut,
+                            MontoDoc: parsedMonto,
+                            DescCatego: "",
+                            CentroCosto: outCentroCosto,
+                            selected: true,
+                            duplicateInfo: null
+                        });
+                        agregados++;
+                    });
+                });
+
+                document.getElementById('servipagFileName').textContent = `✅ ${file.name} (+${agregados} registros)`;
+                postCargaEgresos(`Archivo Servipag filtrado y procesado (+${agregados} registros).`);
+            } catch (error) {
+                mostrarBanner('egresosBanner', 'error', '❌ Error en Servipag: ' + escapeHtml(error.message));
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    async function postCargaEgresos(msg) {
+        egresosSheetValidated = false;
+        ordenarEgresosCronologicamente();
+        const localDups = detectarDuplicadosLocalesEnLote();
+        renderizarTablaEgresos();
+
+        if (getAppsScriptConfig().url && egresosData.length > 0) {
+            await validarDuplicadosEgresosEnSheets(true);
+        } else if (localDups > 0) {
+            mostrarBanner('egresosBanner', 'warning', `⚠️ ${escapeHtml(msg)} Se detectaron <strong>${localDups} duplicado(s) internos</strong> dentro de los archivos cargados. Configura la conexión a Google Sheets para validar también contra los 2.500+ registros históricos de "Egresos".`);
+            abrirModalDuplicados();
+        } else {
+            mostrarBanner('egresosBanner', 'info', `ℹ️ ${escapeHtml(msg)} Total en memoria: <strong>${egresosData.length}</strong> registros. Configura la conexión a Google Sheets para validar duplicados históricos e insertar directamente.`);
+        }
+    }
+
+    async function validarDuplicadosEgresosEnSheets(openModalOnDups = true) {
+        if (!egresosData.length) return;
+        const cfg = getAppsScriptConfig();
+        if (!cfg.url) {
+            abrirModalConfig();
+            return;
+        }
+
+        const btn = document.getElementById('btnValidarEgresos');
+        btn.disabled = true;
+        btn.textContent = '⏳ Validando contra "Egresos"...';
+        mostrarBanner('egresosBanner', 'info', '⏳ Comparando columnas D (FolioDoc), F (NomAux ≥70%) y G (MontoDoc) contra la pestaña "Egresos"...');
+
+        try {
+            const payloadRows = egresosData.map(r => ({
+                FechaDoc: r.FechaDoc,
+                FolioDoc: r.FolioDoc,
+                NomAux: r.NomAux,
+                MontoDoc: r.MontoDoc
+            }));
+
+            const res = await callAppsScript('check_duplicates_egresos', { rows: payloadRows });
+
+            egresosData.forEach(r => {
+                r.duplicateInfo = null;
+                r.selected = true;
+            });
+
+            (res.duplicates || []).forEach(dup => {
+                const item = egresosData[dup.incomingIndex];
+                if (item) {
+                    item.duplicateInfo = dup.match;
+                    item.selected = false;
+                }
+            });
+
+            egresosSheetValidated = true;
+            renderizarTablaEgresos();
+
+            if (res.totalDuplicados > 0) {
+                mostrarBanner(
+                    'egresosBanner',
+                    'error',
+                    `🚨 <strong>ALERTA DE DUPLICADOS:</strong> Se detectaron <strong>${res.totalDuplicados} registro(s) duplicado(s)</strong> (coincidencia en Col D, Col G y ≥70% en Col F) y fueron desmarcados automáticamente. Quedan <strong>${res.totalNuevos} registros nuevos</strong> listos para insertar desde la <strong>Fila ${res.proximaFilaInsercion}</strong>.`
+                );
+                if (openModalOnDups) abrirModalDuplicados();
+            } else {
+                mostrarBanner(
+                    'egresosBanner',
+                    'success',
+                    `✅ <strong>Sin duplicados detectados:</strong> Los <strong>${res.totalEvaluados} registros</strong> son nuevos y están listos para insertarse en "<strong>${escapeHtml(res.sheetName)}</strong>" a partir de la <strong>Fila ${res.proximaFilaInsercion}</strong>.`
+                );
+            }
+        } catch (err) {
+            mostrarBanner('egresosBanner', 'error', '❌ Error validando duplicados en Google Sheets: ' + escapeHtml(err.message));
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🔍 Validar Duplicados en Sheets';
+        }
+    }
+
+    function filtrarTablaEgresos(mode) {
+        egresosFilterMode = mode;
+        document.querySelectorAll('#egresosFilterBar .filter-pill').forEach(p => {
+            p.classList.toggle('active', p.dataset.filter === mode);
+        });
+        renderizarTablaEgresos();
+    }
+
+    function getIndicesVisiblesEgresos() {
+        const q = normalizeText(document.getElementById('egresosSearchInput').value || '');
+        const indices = [];
+        egresosData.forEach((r, idx) => {
+            const isDup = !!r.duplicateInfo;
+            if (egresosFilterMode === 'NEW' && isDup) return;
+            if (egresosFilterMode === 'DUP' && !isDup) return;
+            if (q) {
+                const hay = normalizeText(`${r.FolioDoc} ${r.RutDoc} ${r.NomAux} ${r.CentroCosto} ${r.DescCatego} ${r.FechaDoc}`);
+                if (!hay.includes(q)) return;
+            }
+            indices.push(idx);
+        });
+        return indices;
+    }
+
+    function renderizarTablaEgresos() {
+        const tbody = document.getElementById('egresosTableBody');
+        const badge = document.getElementById('badgeEgresos');
+        const badgeDup = document.getElementById('badgeEgresosDup');
+
+        tbody.innerHTML = '';
+
+        if (egresosData.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="empty-state">Carga Obligaciones Generales y/o Servipag para previsualizar, validar duplicados e insertar en la pestaña "Egresos".</td></tr>';
+            document.getElementById('egresosSummaryStrip').classList.remove('visible');
+            document.getElementById('egresosFilterBar').classList.remove('visible');
+            document.getElementById('egresosActionBar').classList.remove('visible');
+            badge.classList.remove('visible');
+            badgeDup.classList.remove('visible');
+            return;
+        }
+
+        const totalAll = egresosData.length;
+        const totalDups = egresosData.filter(r => !!r.duplicateInfo).length;
+        const totalNew = totalAll - totalDups;
+        const selectedRows = egresosData.filter(r => r.selected);
+        const totalMontoSel = selectedRows.reduce((acc, r) => acc + cleanNumber(r.MontoDoc), 0);
+
+        document.getElementById('egresosStatTotal').textContent = totalAll;
+        document.getElementById('egresosStatNuevos').textContent = selectedRows.length;
+        document.getElementById('egresosStatDups').textContent = totalDups;
+        document.getElementById('egresosStatMonto').textContent = formatearMoneda(totalMontoSel);
+        document.getElementById('cntAll').textContent = totalAll;
+        document.getElementById('cntNew').textContent = totalNew;
+        document.getElementById('cntDup').textContent = totalDups;
+        document.getElementById('btnVerAlertaDups').style.display = totalDups > 0 ? 'inline-flex' : 'none';
+
+        document.getElementById('egresosSummaryStrip').classList.add('visible');
+        document.getElementById('egresosFilterBar').classList.add('visible');
+        document.getElementById('egresosActionBar').classList.add('visible');
+
+        badge.textContent = totalAll;
+        badge.classList.add('visible');
+        if (totalDups > 0) {
+            badgeDup.textContent = totalDups + ' dup';
+            badgeDup.classList.add('visible');
+        } else {
+            badgeDup.classList.remove('visible');
+        }
+
+        const visibleIndices = getIndicesVisiblesEgresos();
+        if (visibleIndices.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No hay registros que coincidan con el filtro actual.</td></tr>';
+            return;
+        }
+
+        visibleIndices.forEach(idx => {
+            const r = egresosData[idx];
+            const isDup = !!r.duplicateInfo;
+            const tr = document.createElement('tr');
+            if (isDup) tr.className = r.selected ? 'row-duplicate-forced' : 'row-duplicate';
+
+            let statusHtml = '<span class="dup-tag new-tag">✅ Nuevo</span>';
+            if (isDup) {
+                const origenTxt = r.duplicateInfo.source === 'GOOGLE_SHEETS'
+                    ? `Sheets Fila ${r.duplicateInfo.existingRow}`
+                    : `Lote Fila ${r.duplicateInfo.existingRow}`;
+                const tip = `Coincide con ${origenTxt}: Folio ${r.duplicateInfo.existingFolio} | ${r.duplicateInfo.existingProveedor} (${r.duplicateInfo.similarity}%) | ${formatearMoneda(r.duplicateInfo.existingMonto)}`;
+                statusHtml = r.selected
+                    ? `<span class="dup-tag forced-tag" title="${escapeHtml(tip)}">⚠️ Forzado (${r.duplicateInfo.similarity}%)</span>`
+                    : `<span class="dup-tag" title="${escapeHtml(tip)}">🚨 Dup · ${escapeHtml(origenTxt)} (${r.duplicateInfo.similarity}%)</span>`;
+            }
+
+            const autoCat = mapaProveedoresLive[String(r.NomAux || '').trim().toUpperCase()] || '';
+            const catPlaceholder = autoCat ? `Auto: ${autoCat}` : 'Auto (XLOOKUP DATOS)';
+
+            tr.innerHTML = `
+                <td class="text-center">
+                    <input type="checkbox" ${r.selected ? 'checked' : ''} onchange="toggleFilaEgreso(${idx}, this.checked)" />
+                </td>
+                <td>${statusHtml}</td>
+                <td style="white-space:nowrap;">${escapeHtml(r.FechaDoc)}</td>
+                <td><strong>${escapeHtml(r.FolioDoc)}</strong></td>
+                <td style="white-space:nowrap;">${escapeHtml(r.RutDoc)}</td>
+                <td>${escapeHtml(r.NomAux)}</td>
+                <td class="text-right" style="font-weight:700;white-space:nowrap;">${formatearMoneda(r.MontoDoc)}</td>
+                <td><input type="text" list="listaCategoriasPreomed" class="inline-edit" value="${escapeHtml(r.DescCatego)}" placeholder="${escapeHtml(catPlaceholder)}" onchange="actualizarCampoEgreso(${idx}, 'DescCatego', this.value)" /></td>
+                <td><input type="text" list="listaCentrosPreomed" class="inline-edit" value="${escapeHtml(r.CentroCosto)}" placeholder="C. Costo..." onchange="actualizarCampoEgreso(${idx}, 'CentroCosto', this.value)" /></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        const allVisSelected = visibleIndices.length > 0 && visibleIndices.every(i => egresosData[i].selected);
+        document.getElementById('chkAllEgresos').checked = allVisSelected;
+    }
+
+    function toggleFilaEgreso(idx, checked) {
+        if (egresosData[idx]) {
+            egresosData[idx].selected = checked;
+            renderizarTablaEgresos();
+        }
+    }
+
+    function toggleTodosEgresos(checked) {
+        const visible = getIndicesVisiblesEgresos();
+        visible.forEach(idx => {
+            if (checked && egresosFilterMode === 'ALL' && egresosData[idx].duplicateInfo) return;
+            egresosData[idx].selected = checked;
+        });
+        renderizarTablaEgresos();
+    }
+
+    function actualizarCampoEgreso(idx, field, val) {
+        if (egresosData[idx]) {
+            egresosData[idx][field] = val.trim();
+        }
+    }
+
+    function abrirModalDuplicados() {
+        const dups = egresosData
+            .map((item, idx) => ({ item, idx }))
+            .filter(x => !!x.item.duplicateInfo);
+
+        if (dups.length === 0) return;
+
+        document.getElementById('dupModalIntro').textContent =
+            `Se detectaron ${dups.length} registro(s) que coinciden con filas ya ingresadas en Google Sheets o repetidas dentro del archivo.`;
+
+        const tbody = document.getElementById('dupModalTableBody');
+        tbody.innerHTML = '';
+
+        dups.forEach(({ item, idx }) => {
+            const m = item.duplicateInfo;
+            const origen = m.source === 'GOOGLE_SHEETS'
+                ? `<strong>Google Sheets</strong><br><span style="color:#64748b">Fila #${m.existingRow}</span>`
+                : `<strong>Archivo Actual</strong><br><span style="color:#64748b">Fila #${m.existingRow}</span>`;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${origen}</td>
+                <td><strong>${escapeHtml(item.FolioDoc)}</strong></td>
+                <td>
+                    <div><strong>Entrante:</strong> ${escapeHtml(item.NomAux)}</div>
+                    <div style="color:#64748b;font-size:12px;"><strong>Existente:</strong> ${escapeHtml(m.existingProveedor)}</div>
+                </td>
+                <td class="text-center"><span class="dup-tag">${m.similarity}%</span></td>
+                <td class="text-right" style="font-weight:700;white-space:nowrap;">${formatearMoneda(item.MontoDoc)}</td>
+                <td class="text-center">
+                    <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="toggleFilaEgreso(${idx}, this.checked)" title="Marcar solo si deseas forzar la importación de este registro" />
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('modalDuplicados').classList.add('open');
+    }
+
+    async function insertarEgresosEnSheets() {
+        if (!egresosData.length) return;
+        const cfg = getAppsScriptConfig();
+        if (!cfg.url) {
+            abrirModalConfig();
+            return;
+        }
+
+        if (!egresosSheetValidated) {
+            await validarDuplicadosEgresosEnSheets(true);
+            const dupsFound = egresosData.filter(r => !!r.duplicateInfo).length;
+            if (dupsFound > 0) return;
+        }
+
+        const filasAEnviar = [];
+        const allowDuplicateIndices = [];
+
+        egresosData.forEach(r => {
+            if (!r.selected) return;
+            const outIdx = filasAEnviar.length;
+            if (r.duplicateInfo) allowDuplicateIndices.push(outIdx);
+            filasAEnviar.push({
+                MesTrib: r.MesTrib,
+                AnoTrib: r.AnoTrib,
+                FechaDoc: r.FechaDoc,
+                FolioDoc: r.FolioDoc,
+                RutDoc: r.RutDoc,
+                NomAux: r.NomAux,
+                MontoDoc: r.MontoDoc,
+                DescCatego: r.DescCatego,
+                CentroCosto: r.CentroCosto
+            });
+        });
+
+        if (filasAEnviar.length === 0) {
+            alert('No hay filas seleccionadas para insertar. Todos los registros están desmarcados o fueron bloqueados como duplicados.');
+            return;
+        }
+
+        const omitidos = egresosData.length - filasAEnviar.length;
+        const msgConfirm = `¿Insertar ${filasAEnviar.length} registro(s) en la pestaña "Egresos" (A:I) después de la última fila con texto?` +
+            (omitidos > 0 ? `\n(${omitidos} registro(s) duplicado(s) o desmarcado(s) serán omitidos.)` : '') +
+            (allowDuplicateIndices.length > 0 ? `\n⚠️ Atención: forzaste la inclusión de ${allowDuplicateIndices.length} registro(s) marcado(s) como duplicado.` : '');
+
+        if (!confirm(msgConfirm)) return;
+
+        const btn = document.getElementById('btnInsertarEgresos');
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '⏳ Insertando en "Egresos"...';
+
+        try {
+            const res = await callAppsScript('append_egresos', {
+                rows: filasAEnviar,
+                allowDuplicateIndices
+            });
+
+            if (res.insertedCount > 0) {
+                mostrarBanner(
+                    'egresosBanner',
+                    'success',
+                    `✅ <strong>¡Importación de Egresos completada!</strong> Se insertaron <strong>${res.insertedCount} filas</strong> en <code>${escapeHtml(res.rangeA1)}</code> con <code>XLOOKUP</code> automático en Col H.` +
+                    (res.skippedDuplicatesCount > 0 ? ` El servidor bloqueó <strong>${res.skippedDuplicatesCount}</strong> duplicado(s).` : '') +
+                    ` Ya puedes presionar "🔄 Actualizar" en el Dashboard.`
+                );
+                egresosSheetValidated = false;
+            } else {
+                mostrarBanner('egresosBanner', 'warning', `⚠️ ${escapeHtml(res.message || 'No se insertaron filas nuevas porque todas resultaron duplicadas.')}`);
+            }
+        } catch (err) {
+            mostrarBanner('egresosBanner', 'error', '❌ Error al insertar Egresos en Google Sheets: ' + escapeHtml(err.message));
+        } finally {
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
+    }
+
+    function descargarExcelEgresos() {
+        const rows = egresosData.filter(r => r.selected);
+        if (rows.length === 0) {
+            alert('No hay filas seleccionadas para exportar.');
+            return;
+        }
+
+        const cleanRows = rows.map(r => ({
+            MesTrib: r.MesTrib,
+            AnoTrib: r.AnoTrib,
+            FechaDoc: r.FechaDoc,
+            FolioDoc: r.FolioDoc,
+            RutDoc: r.RutDoc,
+            NomAux: r.NomAux,
+            MontoDoc: r.MontoDoc,
+            DescCatego: r.DescCatego,
+            CentroCosto: r.CentroCosto
+        }));
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(cleanRows, {
+            header: ["MesTrib", "AnoTrib", "FechaDoc", "FolioDoc", "RutDoc", "NomAux", "MontoDoc", "DescCatego", "CentroCosto"]
+        });
+        ws['!cols'] = [
+            { wch: 14 }, { wch: 10 }, { wch: 14 }, { wch: 14 }, { wch: 15 },
+            { wch: 45 }, { wch: 15 }, { wch: 22 }, { wch: 18 }
+        ];
+        XLSX.utils.book_append_sheet(wb, ws, "Egresos");
+        XLSX.writeFile(wb, "Exportacion_Egresos_Preomed.xlsx");
+    }
+
+    function limpiarEgresos() {
+        egresosData = [];
+        egresosSheetValidated = false;
+        egresosFilterMode = 'ALL';
+        document.getElementById('obligacionesFileName').textContent = '';
+        document.getElementById('servipagFileName').textContent = '';
+        document.getElementById('egresosSearchInput').value = '';
+        mostrarBanner('egresosBanner', '', '');
+        renderizarTablaEgresos();
+    }
+
+    // =========================================================================
+    // DRAG & DROP + EVENTOS INICIALES
+    // =========================================================================
+    function bindDropzone(zoneId, inputId, handlerFn) {
+        const zone = document.getElementById(zoneId);
+        const input = document.getElementById(inputId);
+
+        input.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) handlerFn(file);
+            e.target.value = '';
+        });
+
+        ['dragenter', 'dragover'].forEach(evName => {
+            zone.addEventListener(evName, function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                zone.classList.add('dragover');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evName => {
+            zone.addEventListener(evName, function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                zone.classList.remove('dragover');
+            });
+        });
+
+        zone.addEventListener('drop', function(e) {
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) handlerFn(file);
+        });
+    }
+
+    document.getElementById('csvFileInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        Papa.parse(file, {
+            skipEmptyLines: true,
+            complete: function(results) {
+                document.getElementById('upload-section').style.display = 'none';
+                procesarDatos(results.data);
+            }
+        });
+    });
+
+    window.addEventListener('DOMContentLoaded', function() {
+        actualizarIndicadorConexion();
+        inicializarSelectorMesSueldos();
+        bindDropzone('dropzoneSueldos', 'sueldosFileUpload', procesarArchivoSueldos);
+        bindDropzone('dropzoneObligaciones', 'fileObligaciones', procesarArchivoObligaciones);
+        bindDropzone('dropzoneServipag', 'fileServipag', procesarArchivoServipag);
+        cargarDatosDashboard(false);
+        if (getAppsScriptConfig().url) cargarCatalogosEnVivo();
+    });
 </script>
 
+<!-- AUTENTICACIÓN FIREBASE PORTAL INTERNO PREOMED (PRESERVADA) -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
@@ -640,6 +2662,12 @@
     onAuthStateChanged(auth, (user) => {
         if (user) {
             document.body.style.display = "block";
+            window.currentUserEmail = user.email || "";
+            const pill = document.getElementById("userEmailPill");
+            if (pill && user.email) {
+                pill.textContent = user.email;
+                pill.style.display = "inline-block";
+            }
         } else {
             window.location.replace("../index.html");
         }
