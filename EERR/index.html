@@ -413,10 +413,6 @@
     <!-- TAB 2: GENERADOR E IMPORTADOR DE SUELDOS -> PESTAÑA "Sueldos" (A:D) -->
     <!-- =================================================================== -->
     <section id="tab-sueldos" class="tab-panel">
-        <div class="rule-note">
-            <strong>Integración directa con pestaña "Sueldos" (A: Mes · B: Categoria · C: Monto · D: CentroCosto):</strong> Procesa el Libro de Remuneraciones (BUK / Excel / CSV) e inserta las filas del mes seleccionado <strong>automáticamente después de la última fila con texto</strong> en Google Sheets.
-        </div>
-
         <div class="section-box">
             <div class="section-box-header">
                 <div class="section-title">1. Mes del Periodo a Importar</div>
@@ -451,7 +447,6 @@
         <div class="dropzone" id="dropzoneSueldos" onclick="document.getElementById('sueldosFileUpload').click()">
             <span class="dropzone-icon">📁</span>
             <div class="dropzone-title">2. Seleccionar o Arrastrar Libro de Remuneraciones (Excel o CSV)</div>
-            <div class="dropzone-desc">Debe contener columnas <strong>RUT</strong>, <strong>CARGO</strong>, <strong>AREA</strong>, <strong>CENTRO COSTO</strong>, <strong>TOTAL HABERES</strong> y aportes empleador</div>
             <div id="sueldosFileName" class="dropzone-file"></div>
             <input type="file" id="sueldosFileUpload" accept=".xlsx, .xls, .csv" />
         </div>
@@ -513,15 +508,10 @@
     <!-- TAB 3: IMPORTADOR EERR -> PESTAÑA "Egresos" (A:I) + DUPLICADOS      -->
     <!-- =================================================================== -->
     <section id="tab-egresos" class="tab-panel">
-        <div class="rule-note">
-            <strong>Integración directa con pestaña "Egresos" (9 columnas A:I) + Filtro Anti-Duplicados:</strong> Inserta después de la última fila con texto y aplica automáticamente <code>=XLOOKUP(F{fila},DATOS!$A$2:$A,DATOS!$B$2:$B,0,0,1)</code> en <strong>Col H (DescCatego)</strong> si la dejas vacía. Valida duplicados exigiendo coincidencia <strong>exacta en Columna D (FolioDoc)</strong>, <strong>exacta en Columna G (MontoDoc)</strong> y <strong>≥ 70% de similitud en Columna F (NomAux)</strong>.
-        </div>
-
         <div class="drop-grid">
             <div class="dropzone" id="dropzoneObligaciones" onclick="document.getElementById('fileObligaciones').click()">
                 <span class="dropzone-icon">📁</span>
                 <div class="dropzone-title">Cargar Obligaciones Generales</div>
-                <div class="dropzone-desc">Excluye Sueldos, netea Notas de Crédito en Documentos Tributarios y filtra Boletas de Honorarios</div>
                 <div id="obligacionesFileName" class="dropzone-file"></div>
                 <input type="file" id="fileObligaciones" accept=".xlsx, .xls, .csv" />
             </div>
@@ -689,7 +679,7 @@
     // Opcional: pega aquí la URL /exec y el API_TOKEN de tu despliegue Apps Script
     // para que todos los usuarios del portal queden conectados automáticamente:
     const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwLFkGgDNv4fsucbo9zfWCe8UWqvlbMu5CShw9DjdzRH4v5G6NClSxkY2GKL8nvB8U9jw/exec";
-    const DEFAULT_API_TOKEN = "PREOMED_EERR_2026_CAMBIAR_CLAVE";
+    const DEFAULT_API_TOKEN = "Preomed#2027@";
 
     const CSV_BASE_URL_ROOT = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT6A2yPziLhHV1MTLYKTDYMFCqnor0GHX_2fsMHu_Y36C7I8cyt_oPtDIdDJpXhoA/pub?gid=1171120709&single=true&output=csv";
     const MESES_ES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
